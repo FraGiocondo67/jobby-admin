@@ -29,6 +29,7 @@ export default function Sidebar() {
         <span className="dot" />
         JOBBY Admin
       </div>
+      <LanguageSwitcher dark />
       <nav className="sidebar-nav">
         {NAV_ITEMS.map((item) => {
           const active = pathname?.startsWith(item.href);
@@ -47,7 +48,6 @@ export default function Sidebar() {
         })}
       </nav>
       <div className="sidebar-footer">
-        <LanguageSwitcher dark />
         {user && (
           <div className="sidebar-user">
             <strong>{user.full_name || user.email}</strong>

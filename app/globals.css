@@ -60,6 +60,12 @@ button {
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
+  /* Blocco 20d: resta all'altezza dello schermo anche con pagine lunghe,
+   * così selettore lingua ed "Esci" restano sempre visibili. */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .sidebar-logo {
@@ -618,7 +624,7 @@ tr.clickable:hover td {
   background: #fff;
 }
 .lang-switcher.dark {
-  padding: 0 2px 8px;
+  padding: 0 10px 18px;
   color: var(--sidebar-text);
 }
 .lang-switcher.dark select {
