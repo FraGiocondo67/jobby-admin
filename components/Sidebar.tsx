@@ -7,9 +7,10 @@ import { useAuth } from "@/lib/AuthProvider";
 const NAV_ITEMS = [
   { href: "/users", label: "Utenti", disabled: false },
   { href: "/categories", label: "Categorie", disabled: false },
+  { href: "/missions", label: "Missioni", disabled: false },
   { href: "/casellari", label: "Casellari", disabled: false },
   { href: "/fees", label: "Commissioni", disabled: false },
-  { href: "/disputes", label: "Dispute", disabled: true },
+  { href: "/disputes", label: "Dispute", disabled: false },
   { href: "/reviews", label: "Recensioni", disabled: true },
 ];
 

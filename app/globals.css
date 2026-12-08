@@ -585,3 +585,19 @@ tr:last-child td {
   color: inherit;
   text-decoration: none;
 }
+
+.muted {
+  color: var(--text-muted);
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+tr.clickable:hover td {
+  background: var(--bg);
+}
+
+.tabs.wrap {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
