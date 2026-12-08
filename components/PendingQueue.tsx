@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
+import InpsControl from "@/components/InpsControl";
 
 type PendingProvider = {
   id: string;
@@ -199,6 +200,9 @@ export default function PendingQueue() {
                       <DocumentGrid documents={r} isProximityBusiness={!!r.is_proximity_business} filenamePrefix={r.user_id} />
                       {/* L'approvazione qui sopra NON verifica il casellario: è una decisione a parte. */}
                       {r.casellario_doc && <CasellarioControl userId={r.user_id} verified={r.casellario_verified} />}
+                      {r.provider_profile_type === "persona_lf" && (
+                        <InpsControl userId={r.user_id} registered={r.lf_inps_registered} delegaSigned={r.lf_delega_signed} />
+                      )}
                     </td>
                   </tr>
                 )}

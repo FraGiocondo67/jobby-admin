@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
+import InpsControl from "@/components/InpsControl";
 
 type UserDetailData = {
   user: Record<string, any>;
@@ -151,6 +152,13 @@ export default function UserDetail({
                       verified={pp.documents.casellario_verified}
                       expiresAt={pp.documents.casellario_expires}
                       onChange={onChanged}
+                    />
+                  )}
+                  {fiscal.profile_type === "persona_lf" && (
+                    <InpsControl
+                      userId={userId}
+                      registered={pp.documents?.lf_inps_registered}
+                      delegaSigned={pp.documents?.lf_delega_signed}
                     />
                   )}
                 </div>
