@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
+import { localeTag, ttOr } from "@/lib/i18n";
 import UserDetail from "@/components/UserDetail";
 
 type AdminUserRow = {
@@ -19,13 +21,13 @@ type AdminUserRow = {
   provider_trust_score: number | null;
 };
 
-const STATUS_TABS: { value: string; label: string }[] = [
-  { value: "", label: "Tutti" },
-  { value: "active", label: "Attivi" },
-  { value: "pending", label: "In attesa" },
-  { value: "suspended", label: "Sospesi" },
-  { value: "rejected", label: "Rifiutati" },
-  { value: "deleted", label: "Eliminati" },
+const STATUS_TABS: { value: string; key: string }[] = [
+  { value: "", key: "tabAll" },
+  { value: "active", key: "tabActive" },
+  { value: "pending", key: "tabPending" },
+  { value: "suspended", key: "tabSuspended" },
+  { value: "rejected", key: "tabRejected" },
+  { value: "deleted", key: "tabDeleted" },
 ];
 
 const STATUS_BADGE: Record<string, string> = {
@@ -44,6 +46,7 @@ const PAGE_SIZE = 50;
  * coerente con quanto documentato nel router. Le azioni di stato sono
  * limitate a active/suspended/rejected, come impone il backend. */
 export default function UsersTable() {
+  const t = useT();
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
@@ -55,8 +58,8 @@ export default function UsersTable() {
   const [detailId, setDetailId] = useState<string | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(qInput.trim()), 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQ(qInput.trim()), 350);
+    return () => clearTimeout(timer);
   }, [qInput]);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function UsersTable() {
       const data = await apiFetch<{ users: AdminUserRow[]; count: number }>(`/api/admin/users?${params.toString()}`);
       setRows(data.users);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -90,7 +93,7 @@ export default function UsersTable() {
       await apiFetch(`/api/admin/users/${userId}/status`, { method: "POST", body: { status: newStatus } });
       setRows((prev) => (prev ? prev.map((r) => (r.id === userId ? { ...r, status: newStatus } : r)) : prev));
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      alert(e instanceof ApiError ? e.message : t("common.err.action"));
     } finally {
       setBusyId(null);
     }
@@ -98,13 +101,13 @@ export default function UsersTable() {
 
   return (
     <div className="card">
-      <div className="card-title">Tutti gli utenti</div>
-      <div className="card-desc">Elenco completo, filtrabile per ruolo e stato.</div>
+      <div className="card-title">{t("users.list.title")}</div>
+      <div className="card-desc">{t("users.list.desc")}</div>
 
       <div className="tabs">
-        {STATUS_TABS.map((t) => (
-          <button key={t.value} className={`tab${status === t.value ? " active" : ""}`} onClick={() => setStatus(t.value)}>
-            {t.label}
+        {STATUS_TABS.map((tab) => (
+          <button key={tab.value} className={`tab${status === tab.value ? " active" : ""}`} onClick={() => setStatus(tab.value)}>
+            {t(`users.list.${tab.key}`)}
           </button>
         ))}
       </div>
@@ -112,37 +115,37 @@ export default function UsersTable() {
       <div className="filters-bar">
         <input
           className="search-input"
-          placeholder="Cerca per nome, email o telefono..."
+          placeholder={t("users.list.search")}
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
         />
         <select className="select-input" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="">Tutti i ruoli</option>
-          <option value="client">Client</option>
-          <option value="provider">Provider</option>
-          <option value="both">Entrambi</option>
-          <option value="admin">Admin</option>
+          <option value="">{t("users.list.allRoles")}</option>
+          <option value="client">{t("users.role.client")}</option>
+          <option value="provider">{t("users.role.provider")}</option>
+          <option value="both">{t("users.role.both")}</option>
+          <option value="admin">{t("users.role.admin")}</option>
         </select>
       </div>
 
       {error && <div className="error-box">{error}</div>}
-      {rows === null && !error && <div className="empty-state">Caricamento...</div>}
-      {rows !== null && rows.length === 0 && <div className="empty-state">Nessun utente trovato con questi filtri.</div>}
+      {rows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
+      {rows !== null && rows.length === 0 && <div className="empty-state">{t("users.list.empty")}</div>}
 
       {rows !== null && rows.length > 0 && (
         <>
           <table>
             <thead>
               <tr>
-                <th>Nome</th>
-                <th>Email</th>
-                <th>Telefono</th>
-                <th>Ruolo</th>
-                <th>Stato</th>
-                <th>Trust</th>
-                <th>Ultimo login</th>
-                <th>Registrato il</th>
-                <th>Azioni</th>
+                <th>{t("users.list.colName")}</th>
+                <th>{t("users.list.colEmail")}</th>
+                <th>{t("users.list.colPhone")}</th>
+                <th>{t("users.list.colRole")}</th>
+                <th>{t("users.list.colStatus")}</th>
+                <th>{t("users.list.colTrust")}</th>
+                <th>{t("users.list.colLastLogin")}</th>
+                <th>{t("users.list.colCreated")}</th>
+                <th>{t("users.list.colActions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -153,24 +156,24 @@ export default function UsersTable() {
                     {u.email}
                     {!u.is_email_verified && (
                       <div>
-                        <span className="badge badge-amber">non verificata</span>
+                        <span className="badge badge-amber">{t("users.list.unverified")}</span>
                       </div>
                     )}
                   </td>
                   <td>{u.phone || "—"}</td>
                   <td>
-                    <span className="badge badge-gray">{u.role}</span>
+                    <span className="badge badge-gray">{ttOr(`users.role.${u.role}`, u.role)}</span>
                   </td>
                   <td>
-                    <span className={`badge ${STATUS_BADGE[u.status] || "badge-gray"}`}>{u.status}</span>
+                    <span className={`badge ${STATUS_BADGE[u.status] || "badge-gray"}`}>{ttOr(`users.status.${u.status}`, u.status)}</span>
                   </td>
                   <td>{u.provider_trust_score ?? u.client_trust_score ?? "—"}</td>
-                  <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString("it-IT") : "—"}</td>
-                  <td>{new Date(u.created_at).toLocaleDateString("it-IT")}</td>
+                  <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString(localeTag()) : "—"}</td>
+                  <td>{new Date(u.created_at).toLocaleDateString(localeTag())}</td>
                   <td>
                     <div className="row-actions">
                       <button className="btn btn-sm" onClick={() => setDetailId(u.id)}>
-                        Dettaglio
+                        {t("users.list.detail")}
                       </button>
                       {u.status !== "active" && (
                         <button
@@ -178,7 +181,7 @@ export default function UsersTable() {
                           disabled={busyId === u.id}
                           onClick={() => handleStatusChange(u.id, "active")}
                         >
-                          Attiva
+                          {t("common.activate")}
                         </button>
                       )}
                       {u.status !== "suspended" && (
@@ -187,7 +190,7 @@ export default function UsersTable() {
                           disabled={busyId === u.id}
                           onClick={() => handleStatusChange(u.id, "suspended")}
                         >
-                          Sospendi
+                          {t("users.list.suspend")}
                         </button>
                       )}
                     </div>
@@ -198,10 +201,10 @@ export default function UsersTable() {
           </table>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
             <button className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}>
-              Precedenti
+              {t("common.prev")}
             </button>
             <button className="btn btn-sm" disabled={rows.length < PAGE_SIZE} onClick={() => setOffset((o) => o + PAGE_SIZE)}>
-              Successivi
+              {t("common.next")}
             </button>
           </div>
         </>

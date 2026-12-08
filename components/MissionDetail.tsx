@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 import UserDetail from "@/components/UserDetail";
+import { ttOr } from "@/lib/i18n";
 import {
   MISSION_STATUS_BADGE,
-  MISSION_STATUS_LABEL,
   PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_LABEL,
+  missionStatusLabel,
+  paymentStatusLabel,
   eur,
   fmtDateTime,
   type Person,
@@ -36,8 +38,9 @@ function isImageData(v: unknown): v is string {
 /** Valore di brief_answers mostrato leggibile, senza interpretarlo:
  * immagini base64 come miniatura, oggetti/array come JSON indentato. */
 function BriefValue({ value }: { value: unknown }) {
+  const t = useT();
   if (value === null || value === undefined || value === "") return <span className="muted">—</span>;
-  if (typeof value === "boolean") return <>{value ? "Sì" : "No"}</>;
+  if (typeof value === "boolean") return <>{value ? t("common.yes") : t("common.no")}</>;
   if (isImageData(value)) {
     return (
       <a href={value} target="_blank" rel="noreferrer">
@@ -67,22 +70,23 @@ function BriefValue({ value }: { value: unknown }) {
 }
 
 function PersonCard({ title, person, onOpen }: { title: string; person: Person; onOpen: (id: string) => void }) {
+  const t = useT();
   return (
     <div className="detail-section">
       <div className="detail-section-title">{title}</div>
       {person ? (
         <div className="detail-grid">
-          <Field label="Nome" value={person.full_name} />
-          <Field label="Email" value={person.email} />
-          <Field label="Telefono" value={person.phone} />
+          <Field label={t("missions.detail.name")} value={person.full_name} />
+          <Field label={t("missions.detail.email")} value={person.email} />
+          <Field label={t("missions.detail.phone")} value={person.phone} />
           <div className="detail-field">
             <button className="btn btn-sm" onClick={() => onOpen(person.id)}>
-              Apri utente
+              {t("missions.detail.openUser")}
             </button>
           </div>
         </div>
       ) : (
-        <div className="muted">Non assegnato</div>
+        <div className="muted">{t("missions.detail.unassigned")}</div>
       )}
     </div>
   );
@@ -91,6 +95,7 @@ function PersonCard({ title, person, onOpen }: { title: string; person: Person; 
 /** Dettaglio missione (sola lettura): GET /api/admin/missions/{id}
  * (backend/routers/admin_missions.py). */
 export default function MissionDetail({ missionId, onClose }: { missionId: string; onClose: () => void }) {
+  const t = useT();
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -101,7 +106,7 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
     setError(null);
     apiFetch<Detail>(`/api/admin/missions/${missionId}`)
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Errore di caricamento"));
+      .catch((e) => alive && setError(e instanceof ApiError ? e.message : t("common.err.load")));
     return () => {
       alive = false;
     };
@@ -111,16 +116,18 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
   const brief: Record<string, unknown> = (m?.brief_answers as Record<string, unknown>) || {};
   const timeline: { label: string; at: string | null; extra?: string }[] = m
     ? [
-        { label: "Creata", at: m.created_at },
-        { label: "Confermata", at: m.confirmed_at },
-        { label: "Check-in", at: m.checkin_at },
-        { label: "Check-out", at: m.checkout_at },
+        { label: t("missions.detail.tCreated"), at: m.created_at },
+        { label: t("missions.detail.tConfirmed"), at: m.confirmed_at },
+        { label: t("missions.detail.tCheckin"), at: m.checkin_at },
+        { label: t("missions.detail.tCheckout"), at: m.checkout_at },
         {
-          label: "Annullata",
+          label: t("missions.detail.tCancelled"),
           at: m.cancelled_at,
           extra: [
-            m.cancelled_by_user ? `da ${m.cancelled_by_user.full_name || m.cancelled_by_user.email}` : "",
-            m.cancellation_reason ? `motivo: ${m.cancellation_reason}` : "",
+            m.cancelled_by_user
+              ? t("missions.detail.by", { name: m.cancelled_by_user.full_name || m.cancelled_by_user.email })
+              : "",
+            m.cancellation_reason ? t("missions.detail.reason", { reason: m.cancellation_reason }) : "",
           ]
             .filter(Boolean)
             .join(" — "),
@@ -132,64 +139,64 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 860 }} onClick={(e) => e.stopPropagation()}>
         <div className="card-title">
-          {m ? m.title || m.service_categories?.name_it || "Missione" : "Missione"}{" "}
+          {m ? m.title || m.service_categories?.name_it || t("missions.detail.mission") : t("missions.detail.mission")}{" "}
           {m && (
             <span className={`badge ${MISSION_STATUS_BADGE[m.status] || "badge-gray"}`}>
-              {MISSION_STATUS_LABEL[m.status] || m.status}
+              {missionStatusLabel(m.status)}
             </span>
           )}
         </div>
-        <div className="card-desc">ID {missionId}</div>
+        <div className="card-desc">{t("missions.detail.id", { id: missionId })}</div>
 
         {error && <div className="error-box">{error}</div>}
-        {!data && !error && <div className="empty-state">Caricamento...</div>}
+        {!data && !error && <div className="empty-state">{t("common.loading")}</div>}
 
         {m && (
           <>
-            <PersonCard title="Cliente" person={m.client} onOpen={setUserId} />
-            <PersonCard title="Fornitore" person={m.provider} onOpen={setUserId} />
+            <PersonCard title={t("missions.detail.client")} person={m.client} onOpen={setUserId} />
+            <PersonCard title={t("missions.detail.provider")} person={m.provider} onOpen={setUserId} />
 
             <div className="detail-section">
-              <div className="detail-section-title">Servizio</div>
+              <div className="detail-section-title">{t("missions.detail.service")}</div>
               <div className="detail-grid">
-                <Field label="Categoria" value={m.service_categories?.name_it} />
-                <Field label="Indirizzo" value={[m.address, m.address_detail].filter(Boolean).join(", ")} />
-                <Field label="Programmata" value={fmtDateTime(m.scheduled_at)} />
-                <Field label="Durata (ore)" value={m.duration_hours} />
-                <Field label="Descrizione" value={m.description} />
+                <Field label={t("missions.detail.category")} value={m.service_categories?.name_it} />
+                <Field label={t("missions.detail.address")} value={[m.address, m.address_detail].filter(Boolean).join(", ")} />
+                <Field label={t("missions.detail.scheduled")} value={fmtDateTime(m.scheduled_at)} />
+                <Field label={t("missions.detail.duration")} value={m.duration_hours} />
+                <Field label={t("missions.detail.description")} value={m.description} />
               </div>
             </div>
 
             <div className="detail-section">
-              <div className="detail-section-title">Economia</div>
+              <div className="detail-section-title">{t("missions.detail.economy")}</div>
               <div className="detail-grid">
-                <Field label="Prezzo concordato" value={eur(m.price_agreed)} />
+                <Field label={t("missions.detail.priceAgreed")} value={eur(m.price_agreed)} />
                 <Field
-                  label="Commissione"
+                  label={t("missions.detail.fee")}
                   value={m.platform_fee != null ? `${eur(m.platform_fee)}${m.platform_fee_pct != null ? ` (${m.platform_fee_pct}%)` : ""}` : null}
                 />
-                <Field label="Al fornitore" value={eur(m.provider_payout)} />
+                <Field label={t("missions.detail.payout")} value={eur(m.provider_payout)} />
                 <Field
-                  label="Pagamento"
+                  label={t("missions.detail.payment")}
                   value={
                     m.payment_status ? (
                       <span className={`badge ${PAYMENT_STATUS_BADGE[m.payment_status] || "badge-gray"}`}>
-                        {PAYMENT_STATUS_LABEL[m.payment_status] || m.payment_status}
+                        {paymentStatusLabel(m.payment_status)}
                       </span>
                     ) : null
                   }
                 />
-                <Field label="Pagato fuori piattaforma" value={m.payment_outside_platform ? "Sì" : null} />
+                <Field label={t("missions.detail.outside")} value={m.payment_outside_platform ? t("common.yes") : null} />
               </div>
             </div>
 
             <div className="detail-section">
-              <div className="detail-section-title">Cronologia</div>
+              <div className="detail-section-title">{t("missions.detail.timeline")}</div>
               <ol style={{ margin: 0, paddingLeft: 18 }}>
-                {timeline.map((t) => (
-                  <li key={t.label} style={{ marginBottom: 4 }}>
-                    <strong>{t.label}</strong> — {fmtDateTime(t.at)}
-                    {t.extra ? <span className="muted"> ({t.extra})</span> : null}
+                {timeline.map((ev) => (
+                  <li key={ev.label} style={{ marginBottom: 4 }}>
+                    <strong>{ev.label}</strong> — {fmtDateTime(ev.at)}
+                    {ev.extra ? <span className="muted"> ({ev.extra})</span> : null}
                   </li>
                 ))}
               </ol>
@@ -197,11 +204,11 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
 
             {(m.client_notes || m.provider_notes || m.internal_notes) && (
               <div className="detail-section">
-                <div className="detail-section-title">Note</div>
+                <div className="detail-section-title">{t("missions.detail.notes")}</div>
                 <div className="detail-grid">
-                  <Field label="Cliente" value={m.client_notes} />
-                  <Field label="Fornitore" value={m.provider_notes} />
-                  <Field label="Interne" value={m.internal_notes} />
+                  <Field label={t("missions.detail.client")} value={m.client_notes} />
+                  <Field label={t("missions.detail.provider")} value={m.provider_notes} />
+                  <Field label={t("missions.detail.notesInternal")} value={m.internal_notes} />
                 </div>
               </div>
             )}
@@ -209,7 +216,7 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
             {Object.keys(brief).length > 0 && (
               <details className="detail-section">
                 <summary className="detail-section-title" style={{ cursor: "pointer" }}>
-                  Dettagli ({Object.keys(brief).length} campi)
+                  {t("missions.detail.brief", { n: Object.keys(brief).length })}
                 </summary>
                 <table>
                   <tbody>
@@ -230,15 +237,19 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
 
             {(data!.claims.length > 0 || data!.disputes.length > 0) && (
               <div className="detail-section">
-                <div className="detail-section-title">Segnalazioni e dispute</div>
+                <div className="detail-section-title">{t("missions.detail.claimsDisputes")}</div>
                 {data!.claims.map((c) => (
                   <div key={c.id} style={{ marginBottom: 6 }}>
-                    <span className="badge badge-amber">segnalazione · {c.status}</span> {fmtDateTime(c.created_at)} — {c.reason}
+                    <span className="badge badge-amber">
+                      {t("missions.detail.claimBadge", { status: ttOr(`missions.disp.claimStatus.${c.status}`, c.status) })}
+                    </span> {fmtDateTime(c.created_at)} — {c.reason}
                   </div>
                 ))}
                 {data!.disputes.map((d) => (
                   <div key={d.id} style={{ marginBottom: 6 }}>
-                    <span className="badge badge-red">disputa · {d.status}</span> {fmtDateTime(d.created_at)} — {d.reason}
+                    <span className="badge badge-red">
+                      {t("missions.detail.disputeBadge", { status: ttOr(`missions.disp.disputeStatus.${d.status}`, d.status) })}
+                    </span> {fmtDateTime(d.created_at)} — {d.reason}
                     {d.resolution ? <span className="muted"> ({d.resolution})</span> : null}
                   </div>
                 ))}
@@ -249,7 +260,7 @@ export default function MissionDetail({ missionId, onClose }: { missionId: strin
 
         <div className="row-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
           <button className="btn btn-sm" onClick={onClose}>
-            Chiudi
+            {t("common.close")}
           </button>
         </div>
       </div>

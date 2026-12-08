@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 import MissionDetail from "@/components/MissionDetail";
 import {
+  MISSION_STATUSES,
   MISSION_STATUS_BADGE,
-  MISSION_STATUS_LABEL,
   PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_LABEL,
+  missionStatusLabel,
+  paymentStatusLabel,
   eur,
   fmtDateTime,
   personLabel,
@@ -15,15 +17,14 @@ import {
 } from "@/lib/missions";
 
 const PAGE_SIZE = 50;
-const STATUS_TABS = [{ value: "", label: "Tutte" }].concat(
-  Object.entries(MISSION_STATUS_LABEL).map(([value, label]) => ({ value, label }))
-);
+const STATUS_TABS: string[] = ["", ...MISSION_STATUSES];
 
 type ListOut = { items: MissionRow[]; total: number };
 
 /** Lista missioni cross-verticale (sola lettura): GET /api/admin/missions
  * (backend/routers/admin_missions.py). Filtri sulla colonna `status`. */
 export default function MissionsTable() {
+  const t = useT();
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -51,7 +52,7 @@ export default function MissionsTable() {
     }
     apiFetch<ListOut>(`/api/admin/missions?${qs}`)
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Errore di caricamento"));
+      .catch((e) => alive && setError(e instanceof ApiError ? e.message : t("common.err.load")));
     return () => {
       alive = false;
     };
@@ -61,49 +62,49 @@ export default function MissionsTable() {
 
   return (
     <div className="card">
-      <div className="card-title">Missioni</div>
-      <div className="card-desc">Tutte le richieste di tutte le verticali. Clicca una riga per il dettaglio.</div>
+      <div className="card-title">{t("missions.list.title")}</div>
+      <div className="card-desc">{t("missions.list.desc")}</div>
 
       <div className="tabs wrap">
-        {STATUS_TABS.map((t) => (
-          <button key={t.value} className={`tab${status === t.value ? " active" : ""}`} onClick={() => setStatus(t.value)}>
-            {t.label}
+        {STATUS_TABS.map((s) => (
+          <button key={s} className={`tab${status === s ? " active" : ""}`} onClick={() => setStatus(s)}>
+            {s ? missionStatusLabel(s) : t("missions.list.all")}
           </button>
         ))}
       </div>
 
       <div className="filters-bar">
         <label className="muted" style={{ fontSize: 13 }}>
-          Create dal{" "}
+          {t("missions.list.from")}{" "}
           <input type="date" className="select-input" value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="muted" style={{ fontSize: 13 }}>
-          al <input type="date" className="select-input" value={to} onChange={(e) => setTo(e.target.value)} />
+          {t("missions.list.to")} <input type="date" className="select-input" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
         {(from || to) && (
           <button className="btn btn-sm" onClick={() => (setFrom(""), setTo(""))}>
-            Azzera date
+            {t("missions.list.clearDates")}
           </button>
         )}
       </div>
 
       {error && <div className="error-box">{error}</div>}
-      {rows === null && !error && <div className="empty-state">Caricamento...</div>}
-      {rows !== null && rows.length === 0 && <div className="empty-state">Nessuna missione con questi filtri.</div>}
+      {rows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
+      {rows !== null && rows.length === 0 && <div className="empty-state">{t("missions.list.empty")}</div>}
 
       {rows !== null && rows.length > 0 && (
         <>
           <table>
             <thead>
               <tr>
-                <th>Titolo / Categoria</th>
-                <th>Stato</th>
-                <th>Cliente</th>
-                <th>Fornitore</th>
-                <th>Prezzo</th>
-                <th>Pagamento</th>
-                <th>Programmata</th>
-                <th>Creata</th>
+                <th>{t("missions.list.colTitle")}</th>
+                <th>{t("missions.list.colStatus")}</th>
+                <th>{t("missions.list.colClient")}</th>
+                <th>{t("missions.list.colProvider")}</th>
+                <th>{t("missions.list.colPrice")}</th>
+                <th>{t("missions.list.colPayment")}</th>
+                <th>{t("missions.list.colScheduled")}</th>
+                <th>{t("missions.list.colCreated")}</th>
               </tr>
             </thead>
             <tbody>
@@ -115,7 +116,7 @@ export default function MissionsTable() {
                   </td>
                   <td>
                     <span className={`badge ${MISSION_STATUS_BADGE[m.status] || "badge-gray"}`}>
-                      {MISSION_STATUS_LABEL[m.status] || m.status}
+                      {missionStatusLabel(m.status)}
                     </span>
                   </td>
                   <td>{personLabel(m.client)}</td>
@@ -124,7 +125,7 @@ export default function MissionsTable() {
                   <td>
                     {m.payment_status ? (
                       <span className={`badge ${PAYMENT_STATUS_BADGE[m.payment_status] || "badge-gray"}`}>
-                        {PAYMENT_STATUS_LABEL[m.payment_status] || m.payment_status}
+                        {paymentStatusLabel(m.payment_status)}
                       </span>
                     ) : (
                       "—"
@@ -138,17 +139,17 @@ export default function MissionsTable() {
           </table>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
             <button className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}>
-              ← Precedenti
+              {t("missions.list.prev")}
             </button>
             <span className="muted" style={{ fontSize: 13 }}>
-              {offset + 1}–{offset + rows.length} di {data!.total}
+              {t("missions.list.range", { from: offset + 1, to: offset + rows.length, total: data!.total })}
             </span>
             <button
               className="btn btn-sm"
               disabled={offset + rows.length >= data!.total}
               onClick={() => setOffset((o) => o + PAGE_SIZE)}
             >
-              Successive →
+              {t("missions.list.next")}
             </button>
           </div>
         </>

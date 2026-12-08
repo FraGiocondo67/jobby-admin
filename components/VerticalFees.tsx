@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 
-const VERTICALS: { key: string; label: string; desc: string }[] = [
-  { key: "pulizie", label: "Pulizie", desc: "Commissione JOBBY su ogni lavoro di pulizia (routers/richieste.py)." },
-  { key: "babysitting", label: "Babysitting", desc: "Commissione JOBBY su ogni servizio di babysitting." },
-  { key: "driver", label: "Driver", desc: "Commissione JOBBY su ogni corsa/servizio driver." },
-  { key: "artigiani", label: "Artigiani della casa", desc: "Commissione JOBBY su ogni intervento artigiani (tutti i mestieri)." },
-];
+const VERTICALS = ["pulizie", "babysitting", "driver", "artigiani"] as const;
 
 /** Markup/commissione JOBBY per verticale — profitto trattenuto sulla
  * prestazione erogata dal provider. Il meccanismo (app_settings, chiave
@@ -21,6 +17,7 @@ const VERTICALS: { key: string; label: string; desc: string }[] = [
  * è solo il contenuto informativo mostrato in onboarding — questo invece
  * incide realmente su ogni transazione. */
 export default function VerticalFees() {
+  const t = useT();
   const [values, setValues] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,12 +32,12 @@ export default function VerticalFees() {
     setError(null);
     try {
       const results = await Promise.all(
-        VERTICALS.map((v) => apiFetch<{ fee_pct: number }>(`/api/admin/${v.key}/fee`).then((r) => [v.key, r.fee_pct] as const))
+        VERTICALS.map((v) => apiFetch<{ fee_pct: number }>(`/api/admin/${v}/fee`).then((r) => [v, r.fee_pct] as const))
       );
       setValues(Object.fromEntries(results));
       setLoaded(true);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -55,7 +52,7 @@ export default function VerticalFees() {
       setValues((prev) => ({ ...prev, [key]: res.fee_pct }));
       setSavedAt((prev) => ({ ...prev, [key]: Date.now() }));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore durante il salvataggio");
+      setError(e instanceof ApiError ? e.message : t("common.err.save"));
     } finally {
       setSaving(null);
     }
@@ -63,22 +60,19 @@ export default function VerticalFees() {
 
   return (
     <div className="card">
-      <div className="card-title">Markup per attività (per verticale)</div>
-      <div className="card-desc">
-        Percentuale trattenuta da JOBBY su ogni prestazione erogata, addebitata al fornitore del servizio e trattenuta
-        dall&apos;importo liquidato.
-      </div>
+      <div className="card-title">{t("fees.vert.title")}</div>
+      <div className="card-desc">{t("fees.vert.desc")}</div>
 
       {error && <div className="error-box">{error}</div>}
-      {!loaded && !error && <div className="empty-state">Caricamento...</div>}
+      {!loaded && !error && <div className="empty-state">{t("common.loading")}</div>}
 
       {loaded && (
         <div className="fee-grid" style={{ marginTop: 10 }}>
           {VERTICALS.map((v) => (
-            <div key={v.key} className="detail-section" style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}>
-              <label className="field-label">{v.label}</label>
+            <div key={v} className="detail-section" style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}>
+              <label className="field-label">{t(`fees.vert.${v}`)}</label>
               <div className="detail-field-label" style={{ marginBottom: 6 }}>
-                {v.desc}
+                {t(`fees.vert.${v}Desc`)}
               </div>
               <div className="row-actions">
                 <input
@@ -86,14 +80,14 @@ export default function VerticalFees() {
                   type="number"
                   step="0.5"
                   style={{ maxWidth: 100 }}
-                  value={values[v.key] ?? 0}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [v.key]: Number(e.target.value) }))}
+                  value={values[v] ?? 0}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [v]: Number(e.target.value) }))}
                 />
                 <span>%</span>
-                <button className="btn btn-accent btn-sm" disabled={saving === v.key} onClick={() => handleSave(v.key)}>
-                  {saving === v.key ? "Salvataggio..." : "Salva"}
+                <button className="btn btn-accent btn-sm" disabled={saving === v} onClick={() => handleSave(v)}>
+                  {saving === v ? t("common.saving") : t("common.save")}
                 </button>
-                {savedAt[v.key] && saving !== v.key && <span className="badge badge-green">Salvato</span>}
+                {savedAt[v] && saving !== v && <span className="badge badge-green">{t("common.saved")}</span>}
               </div>
             </div>
           ))}

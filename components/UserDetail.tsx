@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
+import { localeTag, ttOr } from "@/lib/i18n";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
 import InpsControl from "@/components/InpsControl";
@@ -13,8 +15,9 @@ type UserDetailData = {
 };
 
 function Field({ label, value }: { label: string; value: any }) {
+  const t = useT();
   if (value === null || value === undefined || value === "") return null;
-  const display = typeof value === "boolean" ? (value ? "Sì" : "No") : typeof value === "object" ? JSON.stringify(value) : String(value);
+  const display = typeof value === "boolean" ? (value ? t("common.yes") : t("common.no")) : typeof value === "object" ? JSON.stringify(value) : String(value);
   return (
     <div className="detail-field">
       <div className="detail-field-label">{label}</div>
@@ -39,6 +42,7 @@ export default function UserDetail({
   /** Chiamato dopo una modifica (es. verifica casellario), per ricaricare la lista sottostante. */
   onChanged?: () => void;
 }) {
+  const t = useT();
   const [data, setData] = useState<UserDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +58,7 @@ export default function UserDetail({
       const d = await apiFetch<UserDetailData>(`/api/admin/users/${userId}`);
       setData(d);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -67,42 +71,42 @@ export default function UserDetail({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 820 }} onClick={(e) => e.stopPropagation()}>
-        <div className="card-title">Dettaglio utente</div>
+        <div className="card-title">{t("users.detail.title")}</div>
 
         {error && <div className="error-box">{error}</div>}
-        {!data && !error && <div className="empty-state">Caricamento...</div>}
+        {!data && !error && <div className="empty-state">{t("common.loading")}</div>}
 
         {u && (
           <>
             <div className="detail-section">
-              <div className="detail-section-title">Dati account</div>
+              <div className="detail-section-title">{t("users.detail.account")}</div>
               <div className="detail-grid">
-                <Field label="Nome" value={u.full_name} />
-                <Field label="Email" value={u.email} />
-                <Field label="Email verificata" value={u.is_email_verified} />
-                <Field label="Telefono" value={u.phone} />
-                <Field label="Telefono verificato" value={u.is_phone_verified} />
-                <Field label="Ruolo" value={u.role} />
-                <Field label="Stato" value={u.status} />
-                <Field label="Codice fiscale (account)" value={u.codice_fiscale} />
-                <Field label="Lingua" value={u.preferred_lang} />
-                <Field label="Registrato il" value={u.created_at && new Date(u.created_at).toLocaleString("it-IT")} />
-                <Field label="Ultimo login" value={u.last_login_at && new Date(u.last_login_at).toLocaleString("it-IT")} />
+                <Field label={t("users.detail.name")} value={u.full_name} />
+                <Field label={t("users.detail.email")} value={u.email} />
+                <Field label={t("users.detail.emailVerified")} value={u.is_email_verified} />
+                <Field label={t("users.detail.phone")} value={u.phone} />
+                <Field label={t("users.detail.phoneVerified")} value={u.is_phone_verified} />
+                <Field label={t("users.detail.role")} value={ttOr(`users.role.${u.role}`, u.role)} />
+                <Field label={t("users.detail.status")} value={ttOr(`users.status.${u.status}`, u.status)} />
+                <Field label={t("users.detail.cfAccount")} value={u.codice_fiscale} />
+                <Field label={t("users.detail.lang")} value={u.preferred_lang} />
+                <Field label={t("users.detail.created")} value={u.created_at && new Date(u.created_at).toLocaleString(localeTag())} />
+                <Field label={t("users.detail.lastLogin")} value={u.last_login_at && new Date(u.last_login_at).toLocaleString(localeTag())} />
               </div>
             </div>
 
             {cp && (
               <div className="detail-section">
-                <div className="detail-section-title">Profilo cliente</div>
+                <div className="detail-section-title">{t("users.detail.clientProfile")}</div>
                 <div className="detail-grid">
-                  <Field label="Indirizzo" value={cp.address} />
-                  <Field label="Raggio di ricerca (km)" value={cp.search_radius_km} />
-                  <Field label="Categorie preferite" value={(cp.preferred_categories || []).join(", ")} />
-                  <Field label="Trust score" value={cp.trust_score} />
-                  <Field label="Missioni totali" value={cp.total_missions} />
-                  <Field label="Missioni annullate" value={cp.cancelled_missions} />
-                  <Field label="Speso totale (€)" value={cp.total_spent} />
-                  <Field label="Valutazione media" value={cp.avg_rating} />
+                  <Field label={t("users.detail.address")} value={cp.address} />
+                  <Field label={t("users.detail.searchRadius")} value={cp.search_radius_km} />
+                  <Field label={t("users.detail.favCategories")} value={(cp.preferred_categories || []).join(", ")} />
+                  <Field label={t("users.detail.trust")} value={cp.trust_score} />
+                  <Field label={t("users.detail.totalMissions")} value={cp.total_missions} />
+                  <Field label={t("users.detail.cancelledMissions")} value={cp.cancelled_missions} />
+                  <Field label={t("users.detail.totalSpent")} value={cp.total_spent} />
+                  <Field label={t("users.detail.avgRating")} value={cp.avg_rating} />
                 </div>
               </div>
             )}
@@ -111,39 +115,39 @@ export default function UserDetail({
               <>
                 <div className="detail-section">
                   <div className="detail-section-title">
-                    Profilo provider {pp.is_proximity_business ? "— attività di prossimità" : ""}
+                    {t("users.detail.providerProfile")} {pp.is_proximity_business ? t("users.detail.proximitySuffix") : ""}
                   </div>
                   <div className="detail-grid">
-                    <Field label="Bio" value={pp.bio} />
-                    <Field label="Tariffa oraria (€)" value={pp.hourly_rate} />
-                    <Field label="Competenze" value={(pp.skills || []).join(", ")} />
-                    <Field label="Raggio operativo (km)" value={pp.operational_radius_km} />
-                    <Field label="Stato disponibilità" value={pp.availability_status} />
-                    <Field label="Stato KYC" value={pp.kyc_status} />
-                    <Field label="Trust score" value={pp.trust_score} />
-                    <Field label="Missioni totali" value={pp.total_missions} />
-                    <Field label="Missioni completate" value={pp.completed_missions} />
-                    <Field label="Valutazione media" value={pp.avg_rating} />
-                    <Field label="Guadagnato totale (€)" value={pp.total_earned} />
+                    <Field label={t("users.detail.bio")} value={pp.bio} />
+                    <Field label={t("users.detail.hourlyRate")} value={pp.hourly_rate} />
+                    <Field label={t("users.detail.skills")} value={(pp.skills || []).join(", ")} />
+                    <Field label={t("users.detail.opRadius")} value={pp.operational_radius_km} />
+                    <Field label={t("users.detail.availability")} value={pp.availability_status} />
+                    <Field label={t("users.detail.kyc")} value={pp.kyc_status} />
+                    <Field label={t("users.detail.trust")} value={pp.trust_score} />
+                    <Field label={t("users.detail.totalMissions")} value={pp.total_missions} />
+                    <Field label={t("users.detail.completedMissions")} value={pp.completed_missions} />
+                    <Field label={t("users.detail.avgRating")} value={pp.avg_rating} />
+                    <Field label={t("users.detail.totalEarned")} value={pp.total_earned} />
                   </div>
                 </div>
 
                 <div className="detail-section">
-                  <div className="detail-section-title">Dati fiscali</div>
+                  <div className="detail-section-title">{t("users.detail.fiscal")}</div>
                   <div className="detail-grid">
-                    <Field label="Tipo profilo" value={fiscal.profile_type} />
-                    <Field label="Data di nascita" value={fiscal.dob} />
-                    <Field label="Codice fiscale" value={fiscal.codice_fiscale} />
-                    <Field label="IBAN" value={fiscal.iban} />
-                    <Field label="Condizione soggettiva" value={fiscal.condizione_soggettiva} />
-                    <Field label="Ragione sociale" value={business.business_name} />
-                    <Field label="P.IVA" value={business.vat_number} />
-                    <Field label="Indirizzo attività" value={business.address} />
+                    <Field label={t("users.detail.profileType")} value={fiscal.profile_type} />
+                    <Field label={t("users.detail.dob")} value={fiscal.dob} />
+                    <Field label={t("users.detail.cf")} value={fiscal.codice_fiscale} />
+                    <Field label={t("users.detail.iban")} value={fiscal.iban} />
+                    <Field label={t("users.detail.condizione")} value={fiscal.condizione_soggettiva} />
+                    <Field label={t("users.detail.businessName")} value={business.business_name} />
+                    <Field label={t("users.detail.vat")} value={business.vat_number} />
+                    <Field label={t("users.detail.businessAddress")} value={business.address} />
                   </div>
                 </div>
 
                 <div className="detail-section">
-                  <div className="detail-section-title">Documenti caricati</div>
+                  <div className="detail-section-title">{t("users.detail.docs")}</div>
                   <DocumentGrid documents={pp.documents} isProximityBusiness={!!pp.is_proximity_business} filenamePrefix={userId} />
                   {/* Solo per chi ha caricato il casellario (fornitori Babysitting). */}
                   {pp.documents?.casellario_doc && (
@@ -169,7 +173,7 @@ export default function UserDetail({
 
         <div className="row-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
           <button className="btn btn-sm" onClick={onClose}>
-            Chiudi
+            {t("common.close")}
           </button>
         </div>
       </div>

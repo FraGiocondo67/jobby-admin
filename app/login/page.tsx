@@ -3,6 +3,8 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useT } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 /** Login: stessa auth Supabase usata da jobby-web/app mobile, nessun
  * sistema separato. Dopo il login, AuthProvider (nel layout del gruppo
@@ -10,6 +12,7 @@ import { supabase } from "@/lib/supabase";
  * di dare accesso: qui non facciamo nessun controllo sui ruoli. */
 export default function LoginPage() {
   const router = useRouter();
+  const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +28,7 @@ export default function LoginPage() {
     });
     setSubmitting(false);
     if (signInError) {
-      setError("Email o password non corrette.");
+      setError(t("common.login.wrong"));
       return;
     }
     router.replace("/users");
@@ -38,13 +41,13 @@ export default function LoginPage() {
           <span className="dot" />
           JOBBY Admin
         </div>
-        <div className="login-sub">Accedi con il tuo account amministratore.</div>
+        <div className="login-sub">{t("common.login.sub")}</div>
 
         {error && <div className="error-box">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t("common.login.email")}</label>
             <input
               id="email"
               type="email"
@@ -55,7 +58,7 @@ export default function LoginPage() {
             />
           </div>
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t("common.login.password")}</label>
             <input
               id="password"
               type="password"
@@ -66,9 +69,12 @@ export default function LoginPage() {
             />
           </div>
           <button type="submit" className="btn btn-accent" style={{ width: "100%" }} disabled={submitting}>
-            {submitting ? "Accesso in corso..." : "Accedi"}
+            {submitting ? t("common.login.submitting") : t("common.login.submit")}
           </button>
         </form>
+        <div style={{ marginTop: 16 }}>
+          <LanguageSwitcher />
+        </div>
       </div>
     </div>
   );

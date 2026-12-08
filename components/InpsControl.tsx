@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 
 /** Registrazione INPS del Libretto Famiglia (solo fornitori persona_lf):
  * POST /api/admin/onboarding/{user_id}/lf-inps {registered}
@@ -17,13 +18,12 @@ export default function InpsControl({
   registered: boolean | null | undefined;
   delegaSigned: boolean | null | undefined;
 }) {
+  const t = useT();
   const [value, setValue] = useState(!!registered);
   const [busy, setBusy] = useState(false);
 
   async function set(v: boolean) {
-    const msg = v
-      ? "Confermi di aver verificato la registrazione INPS (Libretto Famiglia) di questo fornitore?"
-      : "Segnare la registrazione INPS come NON completata? Il fornitore non riceverà richieste con Libretto Famiglia.";
+    const msg = v ? t("users.inps.askYes") : t("users.inps.askNo");
     if (!confirm(msg)) return;
     setBusy(true);
     try {
@@ -33,7 +33,7 @@ export default function InpsControl({
       });
       setValue(out.lf_inps_registered);
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      alert(e instanceof ApiError ? e.message : t("common.err.action"));
     } finally {
       setBusy(false);
     }
@@ -41,19 +41,19 @@ export default function InpsControl({
 
   return (
     <div className="casellario-control">
-      <span className="doc-label">Libretto Famiglia</span>
+      <span className="doc-label">{t("users.inps.lf")}</span>
       <span className={`badge ${delegaSigned ? "badge-green" : "badge-amber"}`}>
-        delega {delegaSigned ? "firmata" : "non firmata"}
+        {delegaSigned ? t("users.inps.delegaSigned") : t("users.inps.delegaUnsigned")}
       </span>
-      <span className={`badge ${value ? "badge-green" : "badge-amber"}`}>INPS {value ? "registrato" : "in attesa"}</span>
+      <span className={`badge ${value ? "badge-green" : "badge-amber"}`}>{value ? t("users.inps.registered") : t("users.inps.waiting")}</span>
       <div className="row-actions">
         {value ? (
           <button className="btn btn-sm" disabled={busy} onClick={() => set(false)}>
-            Annulla conferma INPS
+            {t("users.inps.undo")}
           </button>
         ) : (
           <button className="btn btn-accent btn-sm" disabled={busy} onClick={() => set(true)}>
-            Conferma registrazione INPS
+            {t("users.inps.confirm")}
           </button>
         )}
       </div>

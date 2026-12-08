@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 
 type Question = {
   id: string;
@@ -28,6 +29,7 @@ type Props = {
  * cambiare l'id di una domanda esistente "orfana" le risposte già
  * raccolte, quindi l'editor permette di rinominarlo ma avvisa). */
 export default function QuestionsEditor({ categoryId, categoryLabel, initialQuestions, onClose, onSaved }: Props) {
+  const t = useT();
   const [questions, setQuestions] = useState<Question[]>(
     initialQuestions.length ? initialQuestions.map((q) => ({ ...q, options: [...(q.options || [])] })) : []
   );
@@ -67,17 +69,17 @@ export default function QuestionsEditor({ categoryId, categoryLabel, initialQues
     setError(null);
     for (const q of questions) {
       if (!q.id.trim() || !q.text.trim()) {
-        setError("Ogni campo deve avere un id e un testo.");
+        setError(t("cats.q.errIdText"));
         return;
       }
       if (q.options.length === 0) {
-        setError(`Il campo "${q.text}" deve avere almeno un'opzione.`);
+        setError(t("cats.q.errOptions", { text: q.text }));
         return;
       }
     }
     const ids = questions.map((q) => q.id.trim());
     if (new Set(ids).size !== ids.length) {
-      setError("Gli id dei campi devono essere unici.");
+      setError(t("cats.q.errUnique"));
       return;
     }
     setSaving(true);
@@ -87,7 +89,7 @@ export default function QuestionsEditor({ categoryId, categoryLabel, initialQues
       onSaved(clean);
       onClose();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore durante il salvataggio");
+      setError(e instanceof ApiError ? e.message : t("common.err.save"));
     } finally {
       setSaving(false);
     }
@@ -96,14 +98,11 @@ export default function QuestionsEditor({ categoryId, categoryLabel, initialQues
   return (
     <div className="modal-backdrop" onClick={() => !saving && onClose()}>
       <div className="modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
-        <div className="card-title">Campi di «{categoryLabel}»</div>
-        <div className="card-desc">
-          Domande mostrate al cliente quando richiede questo servizio (vedi app, schermata di richiesta). Tipo
-          "scelta singola" o "scelta multipla", opzioni una per riga.
-        </div>
+        <div className="card-title">{t("cats.q.title", { label: categoryLabel })}</div>
+        <div className="card-desc">{t("cats.q.desc")}</div>
         {error && <div className="error-box">{error}</div>}
 
-        {questions.length === 0 && <div className="empty-state">Nessun campo configurato.</div>}
+        {questions.length === 0 && <div className="empty-state">{t("cats.q.empty")}</div>}
 
         {questions.map((q, idx) => (
           <div key={idx} className="field-block" style={{ border: "1px solid #e5e5e5", borderRadius: 8, padding: 12, marginBottom: 10 }}>
@@ -112,19 +111,19 @@ export default function QuestionsEditor({ categoryId, categoryLabel, initialQues
               <div className="row-actions">
                 <button className="btn btn-sm" disabled={idx === 0} onClick={() => move(idx, -1)}>↑</button>
                 <button className="btn btn-sm" disabled={idx === questions.length - 1} onClick={() => move(idx, 1)}>↓</button>
-                <button className="btn btn-sm" onClick={() => removeQuestion(idx)}>Rimuovi</button>
+                <button className="btn btn-sm" onClick={() => removeQuestion(idx)}>{t("cats.q.remove")}</button>
               </div>
             </div>
-            <label className="field-label">Id campo (usato per salvare la risposta)</label>
+            <label className="field-label">{t("cats.q.id")}</label>
             <input className="search-input" value={q.id} onChange={(e) => updateQuestion(idx, { id: e.target.value })} />
-            <label className="field-label">Testo della domanda</label>
+            <label className="field-label">{t("cats.q.text")}</label>
             <input className="search-input" value={q.text} onChange={(e) => updateQuestion(idx, { text: e.target.value })} />
-            <label className="field-label">Tipo</label>
+            <label className="field-label">{t("cats.q.type")}</label>
             <select className="select-input" value={q.type} onChange={(e) => updateQuestion(idx, { type: e.target.value as "choice" | "multi" })}>
-              <option value="choice">Scelta singola</option>
-              <option value="multi">Scelta multipla</option>
+              <option value="choice">{t("cats.q.choice")}</option>
+              <option value="multi">{t("cats.q.multi")}</option>
             </select>
-            <label className="field-label">Opzioni (una per riga)</label>
+            <label className="field-label">{t("cats.q.options")}</label>
             <textarea
               className="search-input"
               rows={Math.max(3, q.options.length)}
@@ -135,13 +134,13 @@ export default function QuestionsEditor({ categoryId, categoryLabel, initialQues
         ))}
 
         <div className="row-actions" style={{ marginBottom: 14 }}>
-          <button className="btn btn-sm" onClick={addQuestion}>+ Aggiungi campo</button>
+          <button className="btn btn-sm" onClick={addQuestion}>{t("cats.q.add")}</button>
         </div>
 
         <div className="row-actions" style={{ justifyContent: "flex-end" }}>
-          <button className="btn btn-sm" disabled={saving} onClick={onClose}>Annulla</button>
+          <button className="btn btn-sm" disabled={saving} onClick={onClose}>{t("common.cancel")}</button>
           <button className="btn btn-accent btn-sm" disabled={saving} onClick={handleSave}>
-            {saving ? "Salvataggio..." : "Salva"}
+            {saving ? t("common.saving") : t("common.save")}
           </button>
         </div>
       </div>

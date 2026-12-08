@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 
 type Mestiere = {
   id: string;
@@ -33,6 +34,7 @@ const EMPTY_NEW = {
  * "Artigiani della casa" (unico consumer di questa tabella — nessun
  * parent_id in DB, il legame è implicito). */
 export default function MestieriManager({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const [rows, setRows] = useState<Mestiere[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
       const data = await apiFetch<{ mestieri: Mestiere[] }>("/api/admin/artigiani/mestieri");
       setRows(data.mestieri);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -63,7 +65,7 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
       });
       setRows((prev) => (prev ? prev.map((r) => (r.id === row.id ? { ...r, is_active: res.is_active } : r)) : prev));
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      alert(e instanceof ApiError ? e.message : t("common.err.action"));
     } finally {
       setBusyId(null);
     }
@@ -87,7 +89,7 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
       setRows((prev) => (prev ? prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)) : prev));
       setEditing(null);
     } catch (e) {
-      setFormError(e instanceof ApiError ? e.message : "Errore durante il salvataggio");
+      setFormError(e instanceof ApiError ? e.message : t("common.err.save"));
     } finally {
       setSaving(false);
     }
@@ -97,7 +99,7 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
     if (!creating) return;
     setFormError(null);
     if (!creating.slug.trim() || !creating.name_it.trim() || !creating.name_en.trim()) {
-      setFormError("Slug, nome IT e nome EN sono obbligatori");
+      setFormError(t("cats.form.required"));
       return;
     }
     setSaving(true);
@@ -109,7 +111,7 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
       setRows((prev) => (prev ? [...prev, created] : [created]));
       setCreating(null);
     } catch (e) {
-      setFormError(e instanceof ApiError ? e.message : "Errore durante la creazione");
+      setFormError(e instanceof ApiError ? e.message : t("common.err.create"));
     } finally {
       setSaving(false);
     }
@@ -118,31 +120,28 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 720 }} onClick={(e) => e.stopPropagation()}>
-        <div className="card-title">Mestieri — Artigiani della casa</div>
-        <div className="card-desc">
-          Le sottocategorie mostrate nella app sotto "Artigiani della casa". Legate a questa categoria per costruzione
-          (unico verticale che le usa), non serve alcun collegamento manuale.
-        </div>
+        <div className="card-title">{t("cats.mest.title")}</div>
+        <div className="card-desc">{t("cats.mest.desc")}</div>
 
         <div className="row-actions" style={{ margin: "10px 0" }}>
           <button className="btn btn-accent btn-sm" onClick={() => { setFormError(null); setCreating({ ...EMPTY_NEW }); }}>
-            + Nuovo mestiere
+            {t("cats.mest.new")}
           </button>
         </div>
 
         {error && <div className="error-box">{error}</div>}
-        {rows === null && !error && <div className="empty-state">Caricamento...</div>}
+        {rows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
 
         {rows !== null && (
           <table>
             <thead>
               <tr>
                 <th></th>
-                <th>Nome (IT)</th>
-                <th>Nome (EN)</th>
-                <th>Ordine</th>
-                <th>Stato</th>
-                <th>Azioni</th>
+                <th>{t("cats.col.nameIt")}</th>
+                <th>{t("cats.col.nameEn")}</th>
+                <th>{t("cats.col.order")}</th>
+                <th>{t("cats.col.status")}</th>
+                <th>{t("cats.col.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -154,20 +153,20 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
                   <td>{m.sort_order}</td>
                   <td>
                     <span className={`badge ${m.is_active ? "badge-green" : "badge-gray"}`}>
-                      {m.is_active ? "attivo" : "disattivo"}
+                      {m.is_active ? t("cats.mest.active") : t("cats.mest.inactive")}
                     </span>
                   </td>
                   <td>
                     <div className="row-actions">
                       <button className="btn btn-sm" onClick={() => { setFormError(null); setEditing(m); }}>
-                        Modifica
+                        {t("common.edit")}
                       </button>
                       <button
                         className={`btn btn-sm ${m.is_active ? "" : "btn-accent"}`}
                         disabled={busyId === m.id}
                         onClick={() => handleToggle(m)}
                       >
-                        {m.is_active ? "Disattiva" : "Attiva"}
+                        {m.is_active ? t("common.deactivate") : t("common.activate")}
                       </button>
                     </div>
                   </td>
@@ -179,47 +178,47 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
 
         <div className="row-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
           <button className="btn btn-sm" onClick={onClose}>
-            Chiudi
+            {t("common.close")}
           </button>
         </div>
 
         {editing && (
           <div className="modal-backdrop" onClick={() => !saving && setEditing(null)}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
-              <div className="card-title">Modifica «{editing.slug}»</div>
+              <div className="card-title">{t("cats.form.editTitle", { slug: editing.slug })}</div>
               {formError && <div className="error-box">{formError}</div>}
-              <label className="field-label">Nome (IT)</label>
+              <label className="field-label">{t("cats.col.nameIt")}</label>
               <input className="search-input" value={editing.name_it} onChange={(e) => setEditing({ ...editing, name_it: e.target.value })} />
-              <label className="field-label">Nome (EN)</label>
+              <label className="field-label">{t("cats.col.nameEn")}</label>
               <input className="search-input" value={editing.name_en} onChange={(e) => setEditing({ ...editing, name_en: e.target.value })} />
-              <label className="field-label">Icona (emoji)</label>
+              <label className="field-label">{t("cats.form.icon")}</label>
               <input className="search-input" value={editing.icon || ""} onChange={(e) => setEditing({ ...editing, icon: e.target.value })} />
-              <label className="field-label">Ordinamento</label>
+              <label className="field-label">{t("cats.form.order")}</label>
               <input className="search-input" type="number" value={editing.sort_order} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} />
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={editing.richiede_abilitazione} onChange={(e) => setEditing({ ...editing, richiede_abilitazione: e.target.checked })} />
-                Richiede abilitazione
+                {t("cats.mest.abilitazione")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={editing.richiede_fgas} onChange={(e) => setEditing({ ...editing, richiede_fgas: e.target.checked })} />
-                Richiede patentino F-GAS
+                {t("cats.mest.fgas")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={editing.richiede_libretto_famiglia} onChange={(e) => setEditing({ ...editing, richiede_libretto_famiglia: e.target.checked })} />
-                Ammette Libretto Famiglia
+                {t("cats.mest.lf")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={editing.has_stage2_diagnosi} onChange={(e) => setEditing({ ...editing, has_stage2_diagnosi: e.target.checked })} />
-                Ha fase 2 (diagnosi/preventivo)
+                {t("cats.mest.stage2")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={editing.stagionale} onChange={(e) => setEditing({ ...editing, stagionale: e.target.checked })} />
-                Stagionale
+                {t("cats.mest.seasonal")}
               </label>
               <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-end" }}>
-                <button className="btn btn-sm" disabled={saving} onClick={() => setEditing(null)}>Annulla</button>
+                <button className="btn btn-sm" disabled={saving} onClick={() => setEditing(null)}>{t("common.cancel")}</button>
                 <button className="btn btn-accent btn-sm" disabled={saving} onClick={handleSaveEdit}>
-                  {saving ? "Salvataggio..." : "Salva"}
+                  {saving ? t("common.saving") : t("common.save")}
                 </button>
               </div>
             </div>
@@ -229,38 +228,38 @@ export default function MestieriManager({ onClose }: { onClose: () => void }) {
         {creating && (
           <div className="modal-backdrop" onClick={() => !saving && setCreating(null)}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
-              <div className="card-title">Nuovo mestiere</div>
+              <div className="card-title">{t("cats.mest.newTitle")}</div>
               {formError && <div className="error-box">{formError}</div>}
-              <label className="field-label">Slug (identificativo univoco, es. "muratore")</label>
+              <label className="field-label">{t("cats.mest.slugHint")}</label>
               <input className="search-input" value={creating.slug} onChange={(e) => setCreating({ ...creating, slug: e.target.value })} />
-              <label className="field-label">Nome (IT)</label>
+              <label className="field-label">{t("cats.col.nameIt")}</label>
               <input className="search-input" value={creating.name_it} onChange={(e) => setCreating({ ...creating, name_it: e.target.value })} />
-              <label className="field-label">Nome (EN)</label>
+              <label className="field-label">{t("cats.col.nameEn")}</label>
               <input className="search-input" value={creating.name_en} onChange={(e) => setCreating({ ...creating, name_en: e.target.value })} />
-              <label className="field-label">Icona (emoji)</label>
+              <label className="field-label">{t("cats.form.icon")}</label>
               <input className="search-input" value={creating.icon} onChange={(e) => setCreating({ ...creating, icon: e.target.value })} />
-              <label className="field-label">Ordinamento</label>
+              <label className="field-label">{t("cats.form.order")}</label>
               <input className="search-input" type="number" value={creating.sort_order} onChange={(e) => setCreating({ ...creating, sort_order: Number(e.target.value) })} />
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={creating.richiede_abilitazione} onChange={(e) => setCreating({ ...creating, richiede_abilitazione: e.target.checked })} />
-                Richiede abilitazione
+                {t("cats.mest.abilitazione")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={creating.richiede_fgas} onChange={(e) => setCreating({ ...creating, richiede_fgas: e.target.checked })} />
-                Richiede patentino F-GAS
+                {t("cats.mest.fgas")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={creating.richiede_libretto_famiglia} onChange={(e) => setCreating({ ...creating, richiede_libretto_famiglia: e.target.checked })} />
-                Ammette Libretto Famiglia
+                {t("cats.mest.lf")}
               </label>
               <label className="field-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input type="checkbox" checked={creating.stagionale} onChange={(e) => setCreating({ ...creating, stagionale: e.target.checked })} />
-                Stagionale
+                {t("cats.mest.seasonal")}
               </label>
               <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-end" }}>
-                <button className="btn btn-sm" disabled={saving} onClick={() => setCreating(null)}>Annulla</button>
+                <button className="btn btn-sm" disabled={saving} onClick={() => setCreating(null)}>{t("common.cancel")}</button>
                 <button className="btn btn-accent btn-sm" disabled={saving} onClick={handleCreate}>
-                  {saving ? "Creazione..." : "Crea"}
+                  {saving ? t("common.creating") : t("common.create")}
                 </button>
               </div>
             </div>

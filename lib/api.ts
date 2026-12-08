@@ -1,6 +1,7 @@
 "use client";
 
 import { supabase } from "./supabase";
+import { tt } from "./i18n";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL!;
 
@@ -20,7 +21,7 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new ApiError(401, "Sessione scaduta, effettua di nuovo il login");
+  if (!token) throw new ApiError(401, tt("common.err.session"));
 
   const res = await fetch(`${BACKEND_URL}${path}`, {
     method: opts.method ?? "GET",
@@ -37,7 +38,7 @@ export async function apiFetch<T = unknown>(
   if (!res.ok) {
     const message =
       (payload && (payload.detail || payload.message)) ||
-      `Errore ${res.status} su ${path}`;
+      tt("common.err.http", { status: res.status, path });
     throw new ApiError(res.status, typeof message === "string" ? message : JSON.stringify(message), payload);
   }
   return payload as T;

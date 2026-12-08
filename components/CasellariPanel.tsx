@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
+import { localeTag, ttOr } from "@/lib/i18n";
 import UserDetail from "@/components/UserDetail";
 
 type PendingItem = {
@@ -25,7 +27,7 @@ type RenewalItem = {
 };
 
 function fmt(d: string | null | undefined) {
-  return d ? new Date(d).toLocaleDateString("it-IT") : "—";
+  return d ? new Date(d).toLocaleDateString(localeTag()) : "—";
 }
 
 /** Casellari Babysitting:
@@ -35,6 +37,7 @@ function fmt(d: string | null | undefined) {
  *   giorni o già scaduti.
  * "Apri" mostra il dettaglio utente con il documento e i pulsanti di verifica. */
 export default function CasellariPanel() {
+  const t = useT();
   const [pending, setPending] = useState<PendingItem[] | null>(null);
   const [renewals, setRenewals] = useState<{ horizon_days: number; items: RenewalItem[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +53,9 @@ export default function CasellariPanel() {
       setPending(p.items);
       setRenewals(r);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -63,22 +66,19 @@ export default function CasellariPanel() {
       {error && <div className="error-box">{error}</div>}
 
       <div className="card">
-        <div className="card-title">Da verificare</div>
-        <div className="card-desc">
-          Casellari caricati e non ancora verificati. L&apos;approvazione del fornitore non li verifica: finché non li
-          verifichi qui, le famiglie non vedono il badge &quot;Controlli superati&quot;.
-        </div>
-        {pending === null && !error && <div className="empty-state">Caricamento...</div>}
-        {pending !== null && pending.length === 0 && <div className="empty-state">Nessun casellario da verificare.</div>}
+        <div className="card-title">{t("users.cas.pendingTitle")}</div>
+        <div className="card-desc">{t("users.cas.pendingDesc")}</div>
+        {pending === null && !error && <div className="empty-state">{t("common.loading")}</div>}
+        {pending !== null && pending.length === 0 && <div className="empty-state">{t("users.cas.pendingEmpty")}</div>}
         {pending !== null && pending.length > 0 && (
           <table>
             <thead>
               <tr>
-                <th>Fornitore</th>
-                <th>Email</th>
-                <th>Stato account</th>
-                <th>Caricato il</th>
-                <th>Verifica precedente</th>
+                <th>{t("users.cas.colProvider")}</th>
+                <th>{t("users.cas.colEmail")}</th>
+                <th>{t("users.cas.colAccount")}</th>
+                <th>{t("users.cas.colUploaded")}</th>
+                <th>{t("users.cas.colPrevious")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -89,19 +89,19 @@ export default function CasellariPanel() {
                     {i.name || "—"}
                     {!i.babysitting && (
                       <div>
-                        <span className="badge badge-gray">listino babysitting non attivo</span>
+                        <span className="badge badge-gray">{t("users.cas.noBsListino")}</span>
                       </div>
                     )}
                   </td>
                   <td>{i.email || "—"}</td>
                   <td>
-                    <span className={`badge ${i.user_status === "active" ? "badge-green" : "badge-amber"}`}>{i.user_status || "—"}</span>
+                    <span className={`badge ${i.user_status === "active" ? "badge-green" : "badge-amber"}`}>{i.user_status ? ttOr(`users.status.${i.user_status}`, i.user_status) : "—"}</span>
                   </td>
                   <td>{fmt(i.uploaded_at)}</td>
-                  <td>{i.previous_expires_at ? `scadenza ${fmt(i.previous_expires_at)}` : "prima verifica"}</td>
+                  <td>{i.previous_expires_at ? t("users.cas.prevExpiry", { date: fmt(i.previous_expires_at) }) : t("users.cas.firstCheck")}</td>
                   <td>
                     <button className="btn btn-accent btn-sm" onClick={() => setDetailId(i.user_id)}>
-                      Apri e verifica
+                      {t("users.cas.openVerify")}
                     </button>
                   </td>
                 </tr>
@@ -112,21 +112,18 @@ export default function CasellariPanel() {
       </div>
 
       <div className="card" style={{ marginTop: 20 }}>
-        <div className="card-title">Scadenze</div>
-        <div className="card-desc">
-          Casellari verificati in scadenza entro {renewals?.horizon_days ?? 60} giorni o già scaduti. Alla scadenza il
-          fornitore deve caricarne uno nuovo; il badge resta finché non lo respingi.
-        </div>
-        {renewals === null && !error && <div className="empty-state">Caricamento...</div>}
-        {renewals !== null && renewals.items.length === 0 && <div className="empty-state">Nessun casellario in scadenza.</div>}
+        <div className="card-title">{t("users.cas.renewTitle")}</div>
+        <div className="card-desc">{t("users.cas.renewDesc", { days: renewals?.horizon_days ?? 60 })}</div>
+        {renewals === null && !error && <div className="empty-state">{t("common.loading")}</div>}
+        {renewals !== null && renewals.items.length === 0 && <div className="empty-state">{t("users.cas.renewEmpty")}</div>}
         {renewals !== null && renewals.items.length > 0 && (
           <table>
             <thead>
               <tr>
-                <th>Fornitore</th>
-                <th>Scadenza</th>
-                <th>Giorni</th>
-                <th>Stato</th>
+                <th>{t("users.cas.colProvider")}</th>
+                <th>{t("users.cas.colExpiry")}</th>
+                <th>{t("users.cas.colDays")}</th>
+                <th>{t("users.cas.colStatus")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -135,22 +132,22 @@ export default function CasellariPanel() {
                 <tr key={i.user_id}>
                   <td>{i.name || "—"}</td>
                   <td>{fmt(i.expires_at)}</td>
-                  <td>{i.expired ? `scaduto da ${-i.days_left}` : i.days_left}</td>
+                  <td>{i.expired ? t("users.cas.expiredFor", { n: -i.days_left }) : i.days_left}</td>
                   <td>
                     {i.expired ? (
-                      <span className="badge badge-red">scaduto</span>
+                      <span className="badge badge-red">{t("users.cas.expired")}</span>
                     ) : (
-                      <span className="badge badge-amber">in scadenza</span>
+                      <span className="badge badge-amber">{t("users.cas.expiring")}</span>
                     )}
                     {!i.verified && (
                       <div>
-                        <span className="badge badge-gray">non verificato</span>
+                        <span className="badge badge-gray">{t("users.cas.notVerified")}</span>
                       </div>
                     )}
                   </td>
                   <td>
                     <button className="btn btn-sm" onClick={() => setDetailId(i.user_id)}>
-                      Apri
+                      {t("users.cas.open")}
                     </button>
                   </td>
                 </tr>

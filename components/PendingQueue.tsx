@@ -2,6 +2,8 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
+import { ttOr } from "@/lib/i18n";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
 import InpsControl from "@/components/InpsControl";
@@ -42,19 +44,13 @@ type PendingProvider = {
 
 type Action = "approve" | "suspend" | "reject" | "waitlist" | "convert_lf";
 
-const ACTION_LABELS: Record<Action, string> = {
-  approve: "Approva",
-  suspend: "Sospendi",
-  reject: "Rifiuta",
-  waitlist: "Lista d'attesa",
-  convert_lf: "Proponi Libretto Famiglia",
-};
 
 /** Coda di approvazione provider: GET /admin/onboarding/pending +
  * POST /admin/onboarding/{user_id}/decision (routers/provider_onboarding.py).
  * Mostra solo chi ha davvero completato il submit o è già in waitlist —
  * il filtro "in sospeso ma incompleto" lo fa già il backend. */
 export default function PendingQueue() {
+  const t = useT();
   const [rows, setRows] = useState<PendingProvider[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -66,7 +62,7 @@ export default function PendingQueue() {
       const data = await apiFetch<PendingProvider[]>("/api/admin/onboarding/pending");
       setRows(data);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -75,13 +71,13 @@ export default function PendingQueue() {
   }, []);
 
   async function handleDecision(userId: string, action: Action) {
-    if (action === "reject" && !confirm("Confermi il rifiuto di questo provider?")) return;
+    if (action === "reject" && !confirm(t("users.pending.confirmReject"))) return;
     setBusyId(userId);
     try {
       await apiFetch(`/api/admin/onboarding/${userId}/decision`, { method: "POST", body: { action } });
       setRows((prev) => (prev ? prev.filter((r) => r.user_id !== userId) : prev));
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      alert(e instanceof ApiError ? e.message : t("common.err.action"));
     } finally {
       setBusyId(null);
     }
@@ -89,27 +85,25 @@ export default function PendingQueue() {
 
   return (
     <div className="card">
-      <div className="card-title">Provider in approvazione</div>
-      <div className="card-desc">
-        Registrazioni completate in attesa di una decisione, compresi i fornitori iscritti dal sito.
-      </div>
+      <div className="card-title">{t("users.pending.title")}</div>
+      <div className="card-desc">{t("users.pending.desc")}</div>
 
       {error && <div className="error-box">{error}</div>}
 
-      {rows === null && !error && <div className="empty-state">Caricamento...</div>}
-      {rows !== null && rows.length === 0 && <div className="empty-state">Nessun provider in attesa al momento.</div>}
+      {rows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
+      {rows !== null && rows.length === 0 && <div className="empty-state">{t("users.pending.empty")}</div>}
 
       {rows !== null && rows.length > 0 && (
         <table>
           <thead>
             <tr>
-              <th>Nome</th>
-              <th>Email</th>
-              <th>Attività</th>
-              <th>P.IVA / CF</th>
-              <th>Profilo</th>
-              <th>Stato</th>
-              <th>Azioni</th>
+              <th>{t("users.list.colName")}</th>
+              <th>{t("users.list.colEmail")}</th>
+              <th>{t("users.pending.colBusiness")}</th>
+              <th>{t("users.pending.colVat")}</th>
+              <th>{t("users.pending.colProfile")}</th>
+              <th>{t("users.list.colStatus")}</th>
+              <th>{t("users.list.colActions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -120,17 +114,17 @@ export default function PendingQueue() {
                     {r.full_name || "—"}
                     {r.signup_source === "web" && (
                       <div>
-                        <span className="badge badge-gray">iscritto dal sito</span>
+                        <span className="badge badge-gray">{t("users.pending.fromWeb")}</span>
                       </div>
                     )}
                     {r.phone && <div className="doc-label">{r.phone}</div>}
-                    {!!r.skills?.length && <div className="doc-label">Servizi: {r.skills.join(", ")}</div>}
+                    {!!r.skills?.length && <div className="doc-label">{t("users.pending.services", { list: r.skills.join(", ") })}</div>}
                   </td>
                   <td>
                     {r.email}
                     {!r.email_verified && (
                       <div>
-                        <span className="badge badge-amber">email non verificata</span>
+                        <span className="badge badge-amber">{t("users.pending.emailUnverified")}</span>
                       </div>
                     )}
                   </td>
@@ -141,13 +135,13 @@ export default function PendingQueue() {
                     {r.casellario_doc && (
                       <div>
                         <span className={`badge ${r.casellario_verified ? "badge-green" : "badge-amber"}`}>
-                          casellario {r.casellario_verified ? "verificato" : "da verificare"}
+                          {t("users.pending.casellario", { state: r.casellario_verified ? t("users.pending.verified") : t("users.pending.toVerify") })}
                         </span>
                       </div>
                     )}
                   </td>
                   <td>
-                    <span className="badge badge-amber">{r.provider_state || "pending"}</span>
+                    <span className="badge badge-amber">{ttOr(`users.status.${r.provider_state || "pending"}`, r.provider_state || "pending")}</span>
                   </td>
                   <td>
                     <div className="row-actions">
@@ -155,35 +149,35 @@ export default function PendingQueue() {
                         className="btn btn-sm"
                         onClick={() => setExpandedId(expandedId === r.user_id ? null : r.user_id)}
                       >
-                        {expandedId === r.user_id ? "Nascondi documenti" : "Documenti"}
+                        {expandedId === r.user_id ? t("users.pending.hideDocs") : t("users.pending.docs")}
                       </button>
                       <button
                         className="btn btn-accent btn-sm"
                         disabled={busyId === r.user_id}
                         onClick={() => handleDecision(r.user_id, "approve")}
                       >
-                        {ACTION_LABELS.approve}
+                        {t("users.pending.approve")}
                       </button>
                       <button
                         className="btn btn-sm"
                         disabled={busyId === r.user_id}
                         onClick={() => handleDecision(r.user_id, "waitlist")}
                       >
-                        {ACTION_LABELS.waitlist}
+                        {t("users.pending.waitlist")}
                       </button>
                       <button
                         className="btn btn-sm"
                         disabled={busyId === r.user_id}
                         onClick={() => handleDecision(r.user_id, "suspend")}
                       >
-                        {ACTION_LABELS.suspend}
+                        {t("users.pending.suspend")}
                       </button>
                       <button
                         className="btn btn-danger btn-sm"
                         disabled={busyId === r.user_id}
                         onClick={() => handleDecision(r.user_id, "reject")}
                       >
-                        {ACTION_LABELS.reject}
+                        {t("users.pending.reject")}
                       </button>
                     </div>
                   </td>
@@ -192,10 +186,7 @@ export default function PendingQueue() {
                   <tr>
                     <td colSpan={7}>
                       {r.signup_source === "web" && (
-                        <div className="error-box">
-                          Iscritto dal sito: non ha fatto l&apos;onboarding dell&apos;app, quindi non ci sono documenti
-                          d&apos;identità né dati fiscali da verificare. Approvandolo potrà ricevere richieste subito.
-                        </div>
+                        <div className="error-box">{t("users.pending.webNote")}</div>
                       )}
                       <DocumentGrid documents={r} isProximityBusiness={!!r.is_proximity_business} filenamePrefix={r.user_id} />
                       {/* L'approvazione qui sopra NON verifica il casellario: è una decisione a parte. */}

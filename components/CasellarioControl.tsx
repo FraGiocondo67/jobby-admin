@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
+import { localeTag } from "@/lib/i18n";
 
 /** Verifica del casellario giudiziale Babysitting:
  * POST /api/admin/babysitting/{user_id}/casellario {verified}
@@ -21,6 +23,7 @@ export default function CasellarioControl({
   expiresAt?: string | null;
   onChange?: (verified: boolean, expiresAt: string | null) => void;
 }) {
+  const t = useT();
   const [state, setState] = useState<{ verified: boolean; expiresAt: string | null }>({
     verified: !!verified,
     expiresAt: expiresAt ?? null,
@@ -30,9 +33,7 @@ export default function CasellarioControl({
   const expired = !!state.expiresAt && new Date(state.expiresAt).getTime() < Date.now();
 
   async function decide(v: boolean) {
-    const msg = v
-      ? "Confermi che il casellario è valido? Il fornitore otterrà il badge \"Controlli superati\" per 12 mesi."
-      : "Respingere il casellario? Il fornitore verrà avvisato di ricaricarlo e perderà il badge.";
+    const msg = v ? t("users.casellario.confirmOk") : t("users.casellario.confirmKo");
     if (!confirm(msg)) return;
     setBusy(true);
     try {
@@ -44,7 +45,7 @@ export default function CasellarioControl({
       setState(next);
       onChange?.(next.verified, next.expiresAt);
     } catch (e) {
-      alert(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      alert(e instanceof ApiError ? e.message : t("common.err.action"));
     } finally {
       setBusy(false);
     }
@@ -52,23 +53,25 @@ export default function CasellarioControl({
 
   return (
     <div className="casellario-control">
-      <span className="doc-label">Verifica casellario</span>
+      <span className="doc-label">{t("users.casellario.label")}</span>
       {state.verified && !expired ? (
-        <span className="badge badge-green">verificato</span>
+        <span className="badge badge-green">{t("users.casellario.verified")}</span>
       ) : state.verified && expired ? (
-        <span className="badge badge-red">scaduto</span>
+        <span className="badge badge-red">{t("users.casellario.expired")}</span>
       ) : (
-        <span className="badge badge-amber">da verificare</span>
+        <span className="badge badge-amber">{t("users.casellario.toVerify")}</span>
       )}
       {state.verified && state.expiresAt && (
-        <span className="doc-label">scade il {new Date(state.expiresAt).toLocaleDateString("it-IT")}</span>
+        <span className="doc-label">
+          {t("users.casellario.expires", { date: new Date(state.expiresAt).toLocaleDateString(localeTag()) })}
+        </span>
       )}
       <div className="row-actions">
         <button className="btn btn-accent btn-sm" disabled={busy} onClick={() => decide(true)}>
-          {state.verified ? "Rinnova verifica" : "Verifica casellario"}
+          {state.verified ? t("users.casellario.renew") : t("users.casellario.verify")}
         </button>
         <button className="btn btn-danger btn-sm" disabled={busy} onClick={() => decide(false)}>
-          Respingi
+          {t("users.casellario.reject")}
         </button>
       </div>
     </div>

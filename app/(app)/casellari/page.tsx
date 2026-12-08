@@ -1,14 +1,16 @@
-import CasellariPanel from "@/components/CasellariPanel";
+"use client";
 
-export default function CasellariPage() {
+import CasellariPanel from "@/components/CasellariPanel";
+import { useT } from "@/lib/LanguageContext";
+
+export default function Page() {
+  const t = useT();
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Casellari</h1>
-          <div className="page-subtitle">
-            Verifica del casellario giudiziale dei fornitori Babysitting e scadenze dei certificati.
-          </div>
+          <h1 className="page-title">{t("users.cas.title")}</h1>
+          <div className="page-subtitle">{t("users.cas.sub")}</div>
         </div>
       </div>
 

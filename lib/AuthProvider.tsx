@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
 import { apiFetch, ApiError } from "./api";
+import { tt } from "./i18n";
+import { useLanguage } from "./LanguageContext";
 
 type AdminUser = {
   id: string;
@@ -11,6 +13,7 @@ type AdminUser = {
   full_name: string;
   role: string;
   status: string;
+  preferred_lang?: string | null;
 };
 
 type AuthState = {
@@ -37,6 +40,7 @@ export function useAuth() {
  * qui non si fa nessun controllo "furbo" lato client che possa disallinearsi. */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { adoptAccountLang } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AdminUser | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,15 +61,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const me = await apiFetch<{ user: AdminUser }>("/api/auth/me");
         if (cancelled) return;
         if (me.user.role !== "admin") {
-          setError("Il tuo account non ha i permessi di amministratore.");
+          setError(tt("common.shell.notAdmin"));
           setLoading(false);
           return;
         }
+        adoptAccountLang(me.user.preferred_lang);
         setUser(me.user);
         setLoading(false);
       } catch (e) {
         if (cancelled) return;
-        const message = e instanceof ApiError ? e.message : "Errore di connessione al backend";
+        const message = e instanceof ApiError ? e.message : tt("common.err.network");
         setError(message);
         setLoading(false);
       }

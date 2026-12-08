@@ -3,15 +3,17 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/AuthProvider";
+import { useT } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const NAV_ITEMS = [
-  { href: "/users", label: "Utenti", disabled: false },
-  { href: "/categories", label: "Categorie", disabled: false },
-  { href: "/missions", label: "Missioni", disabled: false },
-  { href: "/casellari", label: "Casellari", disabled: false },
-  { href: "/fees", label: "Commissioni", disabled: false },
-  { href: "/disputes", label: "Dispute", disabled: false },
-  { href: "/reviews", label: "Recensioni", disabled: true },
+  { href: "/users", key: "users", disabled: false },
+  { href: "/categories", key: "categories", disabled: false },
+  { href: "/missions", key: "missions", disabled: false },
+  { href: "/casellari", key: "casellari", disabled: false },
+  { href: "/fees", key: "fees", disabled: false },
+  { href: "/disputes", key: "disputes", disabled: false },
+  { href: "/reviews", key: "reviews", disabled: true },
 ];
 
 /** Voci disabilitate = schermate non ancora costruite (verranno aggiunte
@@ -19,6 +21,7 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
+  const t = useT();
 
   return (
     <aside className="sidebar">
@@ -31,19 +34,20 @@ export default function Sidebar() {
           const active = pathname?.startsWith(item.href);
           if (item.disabled) {
             return (
-              <span key={item.href} className="sidebar-link disabled" title="In arrivo">
-                {item.label}
+              <span key={item.href} className="sidebar-link disabled" title={t("common.shell.comingSoon")}>
+                {t(`common.nav.${item.key}`)}
               </span>
             );
           }
           return (
             <Link key={item.href} href={item.href} className={`sidebar-link${active ? " active" : ""}`}>
-              {item.label}
+              {t(`common.nav.${item.key}`)}
             </Link>
           );
         })}
       </nav>
       <div className="sidebar-footer">
+        <LanguageSwitcher dark />
         {user && (
           <div className="sidebar-user">
             <strong>{user.full_name || user.email}</strong>
@@ -51,7 +55,7 @@ export default function Sidebar() {
           </div>
         )}
         <button className="signout-btn" onClick={signOut}>
-          Esci
+          {t("common.shell.signOut")}
         </button>
       </div>
     </aside>

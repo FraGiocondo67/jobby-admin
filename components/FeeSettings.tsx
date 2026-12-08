@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { useT } from "@/lib/LanguageContext";
 
 type FeeConfig = {
   visit_fixed_total: number;
@@ -13,25 +14,14 @@ type FeeConfig = {
 
 type FeeSegments = { provider: FeeConfig; business: FeeConfig };
 
-const SEGMENT_INFO: { key: keyof FeeSegments; title: string; desc: string }[] = [
-  {
-    key: "provider",
-    title: "Provider individuali",
-    desc: "Persona fisica, P.IVA o Libretto Famiglia — profilo non di prossimità.",
-  },
-  {
-    key: "business",
-    title: "Attività di prossimità",
-    desc: "Provider registrati come attività/impresa di prossimità (is_proximity_business).",
-  },
-];
+const SEGMENTS: (keyof FeeSegments)[] = ["provider", "business"];
 
-const FIELD_INFO: { key: keyof FeeConfig; label: string; step?: string }[] = [
-  { key: "visit_fixed_total", label: "Totale fisso per visita (€)", step: "0.01" },
-  { key: "provider_share", label: "Quota provider (€)", step: "0.01" },
-  { key: "client_share", label: "Quota cliente (€)", step: "0.01" },
-  { key: "recurring_total", label: "Totale per visite ricorrenti (€)", step: "0.01" },
-  { key: "recurring_after_month", label: "Ricorrenza applicata dopo N mesi", step: "1" },
+const FIELD_INFO: { key: keyof FeeConfig; step?: string }[] = [
+  { key: "visit_fixed_total", step: "0.01" },
+  { key: "provider_share", step: "0.01" },
+  { key: "client_share", step: "0.01" },
+  { key: "recurring_total", step: "0.01" },
+  { key: "recurring_after_month", step: "1" },
 ];
 
 /** Configurazione di "La commissione JOBBY" (schermata di onboarding lato
@@ -41,6 +31,7 @@ const FIELD_INFO: { key: keyof FeeConfig; label: string; step?: string }[] = [
  * script/SQL diretto); ora è articolata per tipo di attività e modificabile
  * qui, un segmento alla volta. */
 export default function FeeSettings() {
+  const t = useT();
   const [data, setData] = useState<FeeSegments | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -56,7 +47,7 @@ export default function FeeSettings() {
       const cfg = await apiFetch<FeeSegments>("/api/admin/onboarding/fee");
       setData(cfg);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : t("common.err.load"));
     }
   }
 
@@ -76,7 +67,7 @@ export default function FeeSettings() {
       setData(updated);
       setSavedAt((prev) => ({ ...prev, [segment]: Date.now() }));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore durante il salvataggio");
+      setError(e instanceof ApiError ? e.message : t("common.err.save"));
     } finally {
       setSaving(null);
     }
@@ -93,7 +84,7 @@ export default function FeeSettings() {
   if (!data) {
     return (
       <div className="card">
-        <div className="empty-state">Caricamento...</div>
+        <div className="empty-state">{t("common.loading")}</div>
       </div>
     );
   }
@@ -105,31 +96,31 @@ export default function FeeSettings() {
           <div className="error-box">{error}</div>
         </div>
       )}
-      {SEGMENT_INFO.map((seg) => (
-        <div className="card" key={seg.key}>
-          <div className="card-title">{seg.title}</div>
-          <div className="card-desc">{seg.desc}</div>
+      {SEGMENTS.map((seg) => (
+        <div className="card" key={seg}>
+          <div className="card-title">{t(`fees.seg.${seg}`)}</div>
+          <div className="card-desc">{t(`fees.seg.${seg}Desc`)}</div>
 
           <div className="fee-grid">
             {FIELD_INFO.map((f) => (
               <div key={f.key}>
-                <label className="field-label">{f.label}</label>
+                <label className="field-label">{t(`fees.field.${f.key}`)}</label>
                 <input
                   className="search-input"
                   type="number"
                   step={f.step}
-                  value={data[seg.key][f.key]}
-                  onChange={(e) => updateField(seg.key, f.key, Number(e.target.value))}
+                  value={data[seg][f.key]}
+                  onChange={(e) => updateField(seg, f.key, Number(e.target.value))}
                 />
               </div>
             ))}
           </div>
 
           <div className="row-actions" style={{ marginTop: 14 }}>
-            <button className="btn btn-accent btn-sm" disabled={saving === seg.key} onClick={() => handleSave(seg.key)}>
-              {saving === seg.key ? "Salvataggio..." : "Salva"}
+            <button className="btn btn-accent btn-sm" disabled={saving === seg} onClick={() => handleSave(seg)}>
+              {saving === seg ? t("common.saving") : t("common.save")}
             </button>
-            {savedAt[seg.key] && !saving && <span className="badge badge-green">Salvato</span>}
+            {savedAt[seg] && !saving && <span className="badge badge-green">{t("common.saved")}</span>}
           </div>
         </div>
       ))}

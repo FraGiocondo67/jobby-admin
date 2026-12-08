@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import MissionDetail from "@/components/MissionDetail";
 import { fmtDateTime } from "@/lib/missions";
+import { useT } from "@/lib/LanguageContext";
+import { tt, ttOr } from "@/lib/i18n";
 
 /** Segnalazioni (claims) e dispute formali — backend/routers/disputes.py:
  *  GET  /api/admin/claims, POST /api/admin/claims/{id}/resolve {outcome, resolution_notes}
@@ -44,52 +46,28 @@ type Money = { gateway_action?: string; note?: string };
 const CLAIM_OPEN = ["open", "under_review", "escalated"];
 const DISPUTE_OPEN = ["open", "under_review"];
 
-const PHASE_LABEL: Record<string, string> = {
-  pre_execution: "prima del servizio",
-  during_execution: "durante il servizio",
-  post_execution_unpaid: "dopo il servizio (non pagato)",
-  post_execution_paid: "dopo il servizio (pagato)",
-};
-
-const CLAIM_STATUS_LABEL: Record<string, string> = {
-  open: "aperta",
-  under_review: "in revisione",
-  escalated: "passata a disputa",
-  dismissed: "respinta",
-  resolved_without_dispute: "risolta",
-  resolved_via_dispute: "risolta con disputa",
-};
-
-const DISPUTE_STATUS_LABEL: Record<string, string> = {
-  open: "aperta",
-  under_review: "in revisione",
-  resolved_client: "a favore del cliente",
-  resolved_provider: "a favore del fornitore",
-  cancelled: "annullata",
-};
-
 const CLAIM_OUTCOMES = [
-  { value: "dismiss", label: "Respingi la segnalazione", money: false },
-  { value: "resolve_no_action", label: "Chiudi senza movimenti di denaro", money: false },
-  { value: "resolve_client", label: "A favore del cliente (rimborso)", money: true },
-  { value: "resolve_provider", label: "A favore del fornitore (pagamento rilasciato)", money: true },
+  { value: "dismiss", money: false },
+  { value: "resolve_no_action", money: false },
+  { value: "resolve_client", money: true },
+  { value: "resolve_provider", money: true },
 ];
+
+const phaseLabel = (p: string) => ttOr(`missions.disp.phase.${p}`, p);
+const claimStatusLabel = (s: string) => ttOr(`missions.disp.claimStatus.${s}`, s);
+const disputeStatusLabel = (s: string) => ttOr(`missions.disp.disputeStatus.${s}`, s);
 
 function moneyText(m?: Money): string {
   if (!m || !m.gateway_action || m.gateway_action === "none") return m?.note ? ` ${m.note}` : "";
-  const label: Record<string, string> = {
-    refunded: "Rimborso Stripe eseguito.",
-    released: "Pagamento rilasciato al fornitore.",
-    failed: "Movimento di denaro NON eseguito:",
-  };
-  return ` ${label[m.gateway_action] || m.gateway_action} ${m.note || ""}`.trimEnd();
+  return ` ${ttOr(`missions.disp.money.${m.gateway_action}`, m.gateway_action)} ${m.note || ""}`.trimEnd();
 }
 
 function AiRecommendation({ rec }: { rec: Record<string, unknown> | null }) {
+  const t = useT();
   if (!rec || Object.keys(rec).length === 0) return null;
   return (
     <div className="detail-section">
-      <div className="detail-section-title">Raccomandazione AI (non vincolante)</div>
+      <div className="detail-section-title">{t("missions.disp.aiTitle")}</div>
       <div className="detail-grid">
         {Object.entries(rec).map(([k, v]) => (
           <div key={k} className="detail-field">
@@ -103,6 +81,7 @@ function AiRecommendation({ rec }: { rec: Record<string, unknown> | null }) {
 }
 
 function ResolveClaimModal({ claim, onClose, onDone }: { claim: Claim; onClose: () => void; onDone: (msg: string) => void }) {
+  const t = useT();
   const [outcome, setOutcome] = useState("dismiss");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,8 +89,8 @@ function ResolveClaimModal({ claim, onClose, onDone }: { claim: Claim; onClose: 
 
   async function submit() {
     const o = CLAIM_OUTCOMES.find((x) => x.value === outcome)!;
-    const warn = o.money ? "\n\nATTENZIONE: verrà eseguito un movimento di denaro reale su Stripe." : "";
-    if (!confirm(`Confermi l'esito "${o.label}"?${warn}`)) return;
+    const warn = o.money ? `\n\n${t("missions.disp.moneyWarn")}` : "";
+    if (!confirm(`${t("missions.disp.confirmOutcome", { label: t(`missions.disp.outcome.${o.value}`) })}${warn}`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -119,9 +98,9 @@ function ResolveClaimModal({ claim, onClose, onDone }: { claim: Claim; onClose: 
         method: "POST",
         body: { outcome, resolution_notes: notes.trim() },
       });
-      onDone(`Segnalazione chiusa (${CLAIM_STATUS_LABEL[out.status] || out.status}).${moneyText(out.money)}`);
+      onDone(`${t("missions.disp.claimClosed", { status: claimStatusLabel(out.status) })}${moneyText(out.money)}`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      setError(e instanceof ApiError ? e.message : t("common.err.action"));
       setBusy(false);
     }
   }
@@ -129,30 +108,30 @@ function ResolveClaimModal({ claim, onClose, onDone }: { claim: Claim; onClose: 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
-        <div className="card-title">Chiudi segnalazione</div>
+        <div className="card-title">{t("missions.disp.closeClaim")}</div>
         <div className="card-desc">{claim.reason}</div>
         <div className="detail-section">
           {CLAIM_OUTCOMES.map((o) => (
             <label key={o.value} style={{ display: "block", marginBottom: 6 }}>
               <input type="radio" name="outcome" checked={outcome === o.value} onChange={() => setOutcome(o.value)} />{" "}
-              {o.label}
+              {t(`missions.disp.outcome.${o.value}`)}
             </label>
           ))}
         </div>
         <textarea
           className="search-input"
           rows={3}
-          placeholder="Note di risoluzione (visibili nello storico)"
+          placeholder={t("missions.disp.notesHistory")}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
         {error && <div className="error-box">{error}</div>}
         <div className="row-actions" style={{ marginTop: 12, justifyContent: "flex-end" }}>
           <button className="btn btn-sm" onClick={onClose} disabled={busy}>
-            Annulla
+            {t("common.cancel")}
           </button>
           <button className="btn btn-accent btn-sm" onClick={submit} disabled={busy}>
-            {busy ? "Invio..." : "Conferma esito"}
+            {busy ? t("missions.disp.sending") : t("missions.disp.confirmBtn")}
           </button>
         </div>
       </div>
@@ -161,13 +140,14 @@ function ResolveClaimModal({ claim, onClose, onDone }: { claim: Claim; onClose: 
 }
 
 function ResolveDisputeModal({ dispute, onClose, onDone }: { dispute: Dispute; onClose: () => void; onDone: (msg: string) => void }) {
+  const t = useT();
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function decide(decision: "client" | "provider") {
-    const label = decision === "client" ? "a favore del CLIENTE (rimborso)" : "a favore del FORNITORE (pagamento rilasciato)";
-    if (!confirm(`Risolvere la disputa ${label}?\n\nATTENZIONE: verrà eseguito un movimento di denaro reale su Stripe e la decisione non è modificabile.`)) return;
+    const label = decision === "client" ? t("missions.disp.forClientCaps") : t("missions.disp.forProviderCaps");
+    if (!confirm(t("missions.disp.confirmDispute", { label }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -175,9 +155,9 @@ function ResolveDisputeModal({ dispute, onClose, onDone }: { dispute: Dispute; o
         method: "POST",
         body: { decision, resolution_notes: notes.trim() },
       });
-      onDone(`Disputa risolta: ${out.resolution}.${moneyText(out.money)}`);
+      onDone(`${t("missions.disp.disputeResolved", { resolution: disputeStatusLabel(out.resolution) })}${moneyText(out.money)}`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore durante l'operazione");
+      setError(e instanceof ApiError ? e.message : t("common.err.action"));
       setBusy(false);
     }
   }
@@ -185,26 +165,26 @@ function ResolveDisputeModal({ dispute, onClose, onDone }: { dispute: Dispute; o
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
-        <div className="card-title">Risolvi disputa</div>
+        <div className="card-title">{t("missions.disp.resolveTitle")}</div>
         <div className="card-desc">{dispute.reason}</div>
         <AiRecommendation rec={dispute.ai_recommendation} />
         <textarea
           className="search-input"
           rows={3}
-          placeholder="Note di risoluzione (inviate alle parti nella notifica)"
+          placeholder={t("missions.disp.notesParties")}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
         {error && <div className="error-box">{error}</div>}
         <div className="row-actions" style={{ marginTop: 12, justifyContent: "flex-end" }}>
           <button className="btn btn-sm" onClick={onClose} disabled={busy}>
-            Annulla
+            {t("common.cancel")}
           </button>
           <button className="btn btn-sm" onClick={() => decide("provider")} disabled={busy}>
-            A favore del fornitore
+            {t("missions.disp.forProvider")}
           </button>
           <button className="btn btn-accent btn-sm" onClick={() => decide("client")} disabled={busy}>
-            A favore del cliente
+            {t("missions.disp.forClient")}
           </button>
         </div>
       </div>
@@ -213,6 +193,7 @@ function ResolveDisputeModal({ dispute, onClose, onDone }: { dispute: Dispute; o
 }
 
 export default function DisputesTable() {
+  const t = useT();
   const [tab, setTab] = useState<"claims" | "disputes">("claims");
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [claims, setClaims] = useState<Claim[] | null>(null);
@@ -233,7 +214,7 @@ export default function DisputesTable() {
       setClaims(c);
       setDisputes(d);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Errore di caricamento");
+      setError(e instanceof ApiError ? e.message : tt("common.err.load"));
     }
   }, []);
 
@@ -255,24 +236,21 @@ export default function DisputesTable() {
 
   return (
     <div className="card">
-      <div className="card-title">Segnalazioni e dispute</div>
-      <div className="card-desc">
-        Le segnalazioni sono aperte dai clienti su una missione; se una parte chiede l&apos;intervento di JOBBY diventano una
-        disputa formale, con raccomandazione AI.
-      </div>
+      <div className="card-title">{t("missions.disp.title")}</div>
+      <div className="card-desc">{t("missions.disp.desc")}</div>
 
       <div className="tabs">
         <button className={`tab${tab === "claims" ? " active" : ""}`} onClick={() => setTab("claims")}>
-          Segnalazioni{openClaims ? ` (${openClaims})` : ""}
+          {t("missions.disp.tabClaims")}{openClaims ? ` (${openClaims})` : ""}
         </button>
         <button className={`tab${tab === "disputes" ? " active" : ""}`} onClick={() => setTab("disputes")}>
-          Dispute{openDisputes ? ` (${openDisputes})` : ""}
+          {t("missions.disp.tabDisputes")}{openDisputes ? ` (${openDisputes})` : ""}
         </button>
       </div>
 
       <div className="filters-bar">
         <label style={{ fontSize: 13 }}>
-          <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Solo aperte
+          <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> {t("missions.disp.onlyOpen")}
         </label>
       </div>
 
@@ -285,19 +263,19 @@ export default function DisputesTable() {
 
       {tab === "claims" && (
         <>
-          {claimRows === null && !error && <div className="empty-state">Caricamento...</div>}
+          {claimRows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
           {claimRows !== null && claimRows.length === 0 && (
-            <div className="empty-state">{onlyOpen ? "Nessuna segnalazione aperta." : "Nessuna segnalazione."}</div>
+            <div className="empty-state">{onlyOpen ? t("missions.disp.noOpenClaims") : t("missions.disp.noClaims")}</div>
           )}
           {claimRows !== null && claimRows.length > 0 && (
             <table>
               <thead>
                 <tr>
-                  <th>Aperta il</th>
-                  <th>Motivo</th>
-                  <th>Fase</th>
-                  <th>Stato</th>
-                  <th>Azioni</th>
+                  <th>{t("missions.disp.colOpened")}</th>
+                  <th>{t("missions.disp.colReason")}</th>
+                  <th>{t("missions.disp.colPhase")}</th>
+                  <th>{t("missions.disp.colStatus")}</th>
+                  <th>{t("missions.disp.colActions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -307,27 +285,27 @@ export default function DisputesTable() {
                     <td>
                       <div>{c.reason}</div>
                       {c.description && <div className="muted">{c.description}</div>}
-                      {c.resolution_notes && <div className="muted">Note: {c.resolution_notes}</div>}
+                      {c.resolution_notes && <div className="muted">{t("missions.disp.notes", { text: c.resolution_notes })}</div>}
                     </td>
-                    <td>{PHASE_LABEL[c.phase] || c.phase}</td>
+                    <td>{phaseLabel(c.phase)}</td>
                     <td>
                       <span className={`badge ${CLAIM_OPEN.includes(c.status) ? "badge-amber" : "badge-gray"}`}>
-                        {CLAIM_STATUS_LABEL[c.status] || c.status}
+                        {claimStatusLabel(c.status)}
                       </span>
                     </td>
                     <td>
                       <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => setMissionId(c.mission_id)}>
-                          Missione
+                          {t("missions.disp.mission")}
                         </button>
                         {(c.status === "open" || c.status === "under_review") && (
                           <button className="btn btn-accent btn-sm" onClick={() => setResolveClaim(c)}>
-                            Chiudi
+                            {t("missions.disp.close")}
                           </button>
                         )}
                         {c.status === "escalated" && (
                           <button className="btn btn-sm" onClick={() => setTab("disputes")}>
-                            Vai alla disputa
+                            {t("missions.disp.goDispute")}
                           </button>
                         )}
                       </div>
@@ -342,19 +320,19 @@ export default function DisputesTable() {
 
       {tab === "disputes" && (
         <>
-          {disputeRows === null && !error && <div className="empty-state">Caricamento...</div>}
+          {disputeRows === null && !error && <div className="empty-state">{t("common.loading")}</div>}
           {disputeRows !== null && disputeRows.length === 0 && (
-            <div className="empty-state">{onlyOpen ? "Nessuna disputa aperta." : "Nessuna disputa."}</div>
+            <div className="empty-state">{onlyOpen ? t("missions.disp.noOpenDisputes") : t("missions.disp.noDisputes")}</div>
           )}
           {disputeRows !== null && disputeRows.length > 0 && (
             <table>
               <thead>
                 <tr>
-                  <th>Aperta il</th>
-                  <th>Motivo</th>
-                  <th>Stato</th>
-                  <th>Esito</th>
-                  <th>Azioni</th>
+                  <th>{t("missions.disp.colOpened")}</th>
+                  <th>{t("missions.disp.colReason")}</th>
+                  <th>{t("missions.disp.colStatus")}</th>
+                  <th>{t("missions.disp.colOutcome")}</th>
+                  <th>{t("missions.disp.colActions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,21 +342,21 @@ export default function DisputesTable() {
                     <td>{d.reason}</td>
                     <td>
                       <span className={`badge ${DISPUTE_OPEN.includes(d.status) ? "badge-red" : "badge-gray"}`}>
-                        {DISPUTE_STATUS_LABEL[d.status] || d.status}
+                        {disputeStatusLabel(d.status)}
                       </span>
                     </td>
                     <td>
-                      {d.resolution || "—"}
+                      {d.resolution ? disputeStatusLabel(d.resolution) : "—"}
                       {d.resolved_at && <div className="muted">{fmtDateTime(d.resolved_at)}</div>}
                     </td>
                     <td>
                       <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => setMissionId(d.mission_id)}>
-                          Missione
+                          {t("missions.disp.mission")}
                         </button>
                         {DISPUTE_OPEN.includes(d.status) && (
                           <button className="btn btn-accent btn-sm" onClick={() => setResolveDispute(d)}>
-                            Risolvi
+                            {t("missions.disp.resolve")}
                           </button>
                         )}
                       </div>

@@ -1,16 +1,28 @@
+import { localeTag, ttOr } from "./i18n";
+
 /** Etichette e helper condivisi da Missioni e Dispute. */
 
-export const MISSION_STATUS_LABEL: Record<string, string> = {
-  draft: "Bozza",
-  published: "Pubblicata",
-  matched: "Abbinata",
-  confirmed: "Confermata",
-  in_progress: "In corso",
-  completed: "Completata",
-  reviewed: "Recensita",
-  disputed: "In disputa",
-  cancelled: "Annullata",
-};
+export const MISSION_STATUSES = [
+  "draft",
+  "published",
+  "matched",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "reviewed",
+  "disputed",
+  "cancelled",
+] as const;
+
+/** Etichetta tradotta dello stato missione (valore grezzo se sconosciuto). */
+export function missionStatusLabel(s: string): string {
+  return ttOr(`missions.status.${s}`, s);
+}
+
+/** Etichetta tradotta dello stato pagamento (valore grezzo se sconosciuto). */
+export function paymentStatusLabel(s: string): string {
+  return ttOr(`missions.pay.${s}`, s);
+}
 
 export const MISSION_STATUS_BADGE: Record<string, string> = {
   draft: "badge-gray",
@@ -22,14 +34,6 @@ export const MISSION_STATUS_BADGE: Record<string, string> = {
   reviewed: "badge-green",
   disputed: "badge-red",
   cancelled: "badge-gray",
-};
-
-export const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  pending: "In attesa",
-  held: "Trattenuto",
-  released: "Rilasciato",
-  refunded: "Rimborsato",
-  failed: "Fallito",
 };
 
 export const PAYMENT_STATUS_BADGE: Record<string, string> = {
@@ -58,13 +62,13 @@ export type MissionRow = {
 };
 
 export function fmtDateTime(v: string | null | undefined): string {
-  return v ? new Date(v).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "—";
+  return v ? new Date(v).toLocaleString(localeTag(), { dateStyle: "short", timeStyle: "short" }) : "—";
 }
 
 export function eur(v: number | string | null | undefined): string {
   if (v === null || v === undefined || v === "") return "—";
   const n = Number(v);
-  return Number.isFinite(n) ? n.toLocaleString("it-IT", { style: "currency", currency: "EUR" }) : String(v);
+  return Number.isFinite(n) ? n.toLocaleString(localeTag(), { style: "currency", currency: "EUR" }) : String(v);
 }
 
 export function personLabel(p: Person): string {
