@@ -32,6 +32,11 @@ type PendingProvider = {
   visura_camerale: string | null;
   is_proximity_business: boolean | null;
   lf_delega_signature: string | null;
+  // 08/12/2026: "web" = iscritto dal sito (jobby web, /diventa-fornitore):
+  // nessun onboarding KYC, quindi nessun documento d'identità né dato fiscale.
+  signup_source?: "web" | "app";
+  skills?: string[];
+  phone?: string | null;
 };
 
 type Action = "approve" | "suspend" | "reject" | "waitlist" | "convert_lf";
@@ -84,7 +89,9 @@ export default function PendingQueue() {
   return (
     <div className="card">
       <div className="card-title">Provider in approvazione</div>
-      <div className="card-desc">Registrazioni completate in attesa di una decisione.</div>
+      <div className="card-desc">
+        Registrazioni completate in attesa di una decisione, compresi i fornitori iscritti dal sito.
+      </div>
 
       {error && <div className="error-box">{error}</div>}
 
@@ -108,7 +115,16 @@ export default function PendingQueue() {
             {rows.map((r) => (
               <Fragment key={r.user_id}>
                 <tr>
-                  <td>{r.full_name || "—"}</td>
+                  <td>
+                    {r.full_name || "—"}
+                    {r.signup_source === "web" && (
+                      <div>
+                        <span className="badge badge-gray">iscritto dal sito</span>
+                      </div>
+                    )}
+                    {r.phone && <div className="doc-label">{r.phone}</div>}
+                    {!!r.skills?.length && <div className="doc-label">Servizi: {r.skills.join(", ")}</div>}
+                  </td>
                   <td>
                     {r.email}
                     {!r.email_verified && (
@@ -174,6 +190,12 @@ export default function PendingQueue() {
                 {expandedId === r.user_id && (
                   <tr>
                     <td colSpan={7}>
+                      {r.signup_source === "web" && (
+                        <div className="error-box">
+                          Iscritto dal sito: non ha fatto l&apos;onboarding dell&apos;app, quindi non ci sono documenti
+                          d&apos;identità né dati fiscali da verificare. Approvandolo potrà ricevere richieste subito.
+                        </div>
+                      )}
                       <DocumentGrid documents={r} isProximityBusiness={!!r.is_proximity_business} filenamePrefix={r.user_id} />
                       {/* L'approvazione qui sopra NON verifica il casellario: è una decisione a parte. */}
                       {r.casellario_doc && <CasellarioControl userId={r.user_id} verified={r.casellario_verified} />}
