@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import DocumentGrid from "@/components/DocumentGrid";
+import CasellarioControl from "@/components/CasellarioControl";
 
 type PendingProvider = {
   id: string;
@@ -118,7 +119,16 @@ export default function PendingQueue() {
                   </td>
                   <td>{r.business_name || "—"}</td>
                   <td>{r.vat_number || r.codice_fiscale || "—"}</td>
-                  <td>{r.provider_profile_type || "—"}</td>
+                  <td>
+                    {r.provider_profile_type || "—"}
+                    {r.casellario_doc && (
+                      <div>
+                        <span className={`badge ${r.casellario_verified ? "badge-green" : "badge-amber"}`}>
+                          casellario {r.casellario_verified ? "verificato" : "da verificare"}
+                        </span>
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <span className="badge badge-amber">{r.provider_state || "pending"}</span>
                   </td>
@@ -165,6 +175,8 @@ export default function PendingQueue() {
                   <tr>
                     <td colSpan={7}>
                       <DocumentGrid documents={r} isProximityBusiness={!!r.is_proximity_business} filenamePrefix={r.user_id} />
+                      {/* L'approvazione qui sopra NON verifica il casellario: è una decisione a parte. */}
+                      {r.casellario_doc && <CasellarioControl userId={r.user_id} verified={r.casellario_verified} />}
                     </td>
                   </tr>
                 )}

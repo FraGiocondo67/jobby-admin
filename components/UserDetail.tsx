@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import DocumentGrid from "@/components/DocumentGrid";
+import CasellarioControl from "@/components/CasellarioControl";
 
 type UserDetailData = {
   user: Record<string, any>;
@@ -27,7 +28,16 @@ function Field({ label, value }: { label: string; value: any }) {
  * registrati"). Mostra anagrafica + dati fiscali/indirizzo di entrambi i
  * profili (client e/o provider, indipendentemente da quale sia "attivo" lato
  * app) e tutti i documenti caricati in onboarding. */
-export default function UserDetail({ userId, onClose }: { userId: string; onClose: () => void }) {
+export default function UserDetail({
+  userId,
+  onClose,
+  onChanged,
+}: {
+  userId: string;
+  onClose: () => void;
+  /** Chiamato dopo una modifica (es. verifica casellario), per ricaricare la lista sottostante. */
+  onChanged?: () => void;
+}) {
   const [data, setData] = useState<UserDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,6 +144,15 @@ export default function UserDetail({ userId, onClose }: { userId: string; onClos
                 <div className="detail-section">
                   <div className="detail-section-title">Documenti caricati</div>
                   <DocumentGrid documents={pp.documents} isProximityBusiness={!!pp.is_proximity_business} filenamePrefix={userId} />
+                  {/* Solo per chi ha caricato il casellario (fornitori Babysitting). */}
+                  {pp.documents?.casellario_doc && (
+                    <CasellarioControl
+                      userId={userId}
+                      verified={pp.documents.casellario_verified}
+                      expiresAt={pp.documents.casellario_expires}
+                      onChange={onChanged}
+                    />
+                  )}
                 </div>
               </>
             )}

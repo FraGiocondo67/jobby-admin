@@ -15,11 +15,17 @@ export const DOC_FIELDS: { key: keyof DocumentsRecord; label: string; optional?:
   { key: "id_document_back", label: "Documento - retro" },
   { key: "selfie_document", label: "Selfie con documento" },
   { key: "presentation_photo", label: "Logo / Foto attività" },
-  { key: "casellario_doc", label: "Casellario giudiziale" },
+  // Solo fornitori Babysitting — non mostrare "mancante" a tutti gli altri.
+  { key: "casellario_doc", label: "Casellario giudiziale", optional: true },
   { key: "visura_camerale", label: "Visura camerale" },
   // Solo Libretto Famiglia — non mostrare "mancante" per tutti gli altri.
   { key: "lf_delega_signature", label: "Firma delega intermediario", optional: true },
 ];
+
+/** Il casellario dal sito web può essere anche un PDF (data:application/pdf). */
+export function isPdf(dataUri: string): boolean {
+  return dataUri.startsWith("data:application/pdf");
+}
 
 export function downloadDataUri(dataUri: string, filename: string) {
   const a = document.createElement("a");
@@ -53,11 +59,21 @@ export default function DocumentGrid({
       {docs.map((d) =>
         d.value ? (
           <div key={d.key} className="doc-item">
-            <a href={d.value} target="_blank" rel="noreferrer">
-              <img src={d.value} alt={d.label} className="doc-thumb" />
-            </a>
+            {isPdf(d.value) ? (
+              // I browser bloccano l'apertura diretta di data:application/pdf in
+              // una nuova scheda: per i PDF solo il download.
+              <div className="doc-thumb doc-thumb-pdf">PDF</div>
+            ) : (
+              <a href={d.value} target="_blank" rel="noreferrer">
+                <img src={d.value} alt={d.label} className="doc-thumb" />
+              </a>
+            )}
             <div className="doc-label">{d.label}</div>
-            <button type="button" className="btn btn-sm" onClick={() => downloadDataUri(d.value as string, `${filenamePrefix}_${d.key}.jpg`)}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => downloadDataUri(d.value as string, `${filenamePrefix}_${d.key}.${isPdf(d.value as string) ? "pdf" : "jpg"}`)}
+            >
               Scarica
             </button>
           </div>
