@@ -8,6 +8,7 @@ export type DocumentsRecord = {
   selfie_document?: string | null;
   presentation_photo?: string | null;
   casellario_doc?: string | null;
+  driver_auth_doc?: string | null;
   visura_camerale?: string | null;
   lf_delega_signature?: string | null;
 };
@@ -19,6 +20,8 @@ export const DOC_FIELDS: { key: keyof DocumentsRecord; optional?: boolean }[] = 
   { key: "presentation_photo" },
   // Solo fornitori Babysitting — non mostrare "mancante" a tutti gli altri.
   { key: "casellario_doc", optional: true },
+  // Solo fornitori Driver (autorizzazione NCC / licenza TAXI).
+  { key: "driver_auth_doc", optional: true },
   { key: "visura_camerale" },
   // Solo Libretto Famiglia — non mostrare "mancante" per tutti gli altri.
   { key: "lf_delega_signature", optional: true },

@@ -42,6 +42,7 @@ export default defineNs({
     categories: ["Categorie", "Categories", "Kategorien", "Catégories", "Категории"],
     missions: ["Missioni", "Missions", "Aufträge", "Missions", "Заказы"],
     casellari: ["Casellari", "Criminal records", "Führungszeugnisse", "Casiers judiciaires", "Справки о несудимости"],
+    driverAuth: ["Autorizzazioni Driver", "Driver permits", "Fahrergenehmigungen", "Autorisations chauffeur", "Разрешения водителей"],
     fees: ["Commissioni", "Fees", "Gebühren", "Commissions", "Комиссии"],
     disputes: ["Dispute", "Disputes", "Streitfälle", "Litiges", "Споры"],
     reviews: ["Recensioni", "Reviews", "Bewertungen", "Avis", "Отзывы"],

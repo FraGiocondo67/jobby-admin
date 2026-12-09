@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: "/categories", key: "categories", disabled: false },
   { href: "/missions", key: "missions", disabled: false },
   { href: "/casellari", key: "casellari", disabled: false },
+  { href: "/driver-auth", key: "driverAuth", disabled: false },
   { href: "/fees", key: "fees", disabled: false },
   { href: "/disputes", key: "disputes", disabled: false },
   { href: "/reviews", key: "reviews", disabled: true },

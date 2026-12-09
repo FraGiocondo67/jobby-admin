@@ -6,6 +6,7 @@ import { useT } from "@/lib/LanguageContext";
 import { localeTag, ttOr } from "@/lib/i18n";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
+import DriverAuthControl from "@/components/DriverAuthControl";
 import InpsControl from "@/components/InpsControl";
 
 type UserDetailData = {
@@ -155,6 +156,16 @@ export default function UserDetail({
                       userId={userId}
                       verified={pp.documents.casellario_verified}
                       expiresAt={pp.documents.casellario_expires}
+                      onChange={onChanged}
+                    />
+                  )}
+                  {/* Solo per chi ha caricato autorizzazione NCC / licenza TAXI (fornitori Driver). */}
+                  {pp.documents?.driver_auth_doc && (
+                    <DriverAuthControl
+                      userId={userId}
+                      verified={pp.documents.driver_auth_verified}
+                      tipo={pp.price_list?.driver?.tipo}
+                      numero={pp.documents.driver_auth_numero}
                       onChange={onChanged}
                     />
                   )}

@@ -6,6 +6,7 @@ import { useT } from "@/lib/LanguageContext";
 import { ttOr } from "@/lib/i18n";
 import DocumentGrid from "@/components/DocumentGrid";
 import CasellarioControl from "@/components/CasellarioControl";
+import DriverAuthControl from "@/components/DriverAuthControl";
 import InpsControl from "@/components/InpsControl";
 
 type PendingProvider = {
@@ -32,6 +33,11 @@ type PendingProvider = {
   selfie_document: string | null;
   presentation_photo: string | null;
   casellario_doc: string | null;
+  // Autorizzazione NCC / licenza TAXI (POST /driver/authorization).
+  driver_auth_doc?: string | null;
+  driver_auth_numero?: string | null;
+  driver_auth_verified?: boolean | null;
+  driver_auth_tipo?: "ncc" | "taxi" | null;
   visura_camerale: string | null;
   is_proximity_business: boolean | null;
   lf_delega_signature: string | null;
@@ -139,6 +145,16 @@ export default function PendingQueue() {
                         </span>
                       </div>
                     )}
+                    {r.driver_auth_doc && (
+                      <div>
+                        <span className={`badge ${r.driver_auth_verified ? "badge-green" : "badge-amber"}`}>
+                          {t("users.pending.driverAuth", {
+                            tipo: t(r.driver_auth_tipo === "taxi" ? "users.driverAuth.taxi" : "users.driverAuth.ncc"),
+                            state: r.driver_auth_verified ? t("users.driverAuth.verified") : t("users.driverAuth.toVerify"),
+                          })}
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td>
                     <span className="badge badge-amber">{ttOr(`users.status.${r.provider_state || "pending"}`, r.provider_state || "pending")}</span>
@@ -191,6 +207,15 @@ export default function PendingQueue() {
                       <DocumentGrid documents={r} isProximityBusiness={!!r.is_proximity_business} filenamePrefix={r.user_id} />
                       {/* L'approvazione qui sopra NON verifica il casellario: è una decisione a parte. */}
                       {r.casellario_doc && <CasellarioControl userId={r.user_id} verified={r.casellario_verified} />}
+                      {/* Idem per l'autorizzazione NCC / licenza TAXI. */}
+                      {r.driver_auth_doc && (
+                        <DriverAuthControl
+                          userId={r.user_id}
+                          verified={r.driver_auth_verified}
+                          tipo={r.driver_auth_tipo}
+                          numero={r.driver_auth_numero}
+                        />
+                      )}
                       {r.provider_profile_type === "persona_lf" && (
                         <InpsControl userId={r.user_id} registered={r.lf_inps_registered} delegaSigned={r.lf_delega_signed} />
                       )}
